@@ -147,6 +147,17 @@ export async function fetchBettingHistory(year = null) {
   return res.json()
 }
 
+// Row-level bet log (one row per game/market/model) for the All Bets view +
+// CSV export. Omit year for every season; pass a year for just that season.
+export async function fetchBettingHistoryDetail(year = null) {
+  const url = year != null
+    ? `${API_URL}/api/betting-history/detail?year=${year}`
+    : `${API_URL}/api/betting-history/detail`
+  const res = await fetch(url)
+  if (!res.ok) throw new Error('Failed to fetch bet detail')
+  return res.json()
+}
+
 export async function fetchTransactionYears() {
   const res = await fetch(`${API_URL}/api/transactions/years/available`)
   if (!res.ok) throw new Error('Failed to fetch transaction years')
