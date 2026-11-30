@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react'
-import { fetchBettingHistory, fetchBetEdgePerformance } from '../../api/client'
+import { useState, useEffect, useMemo } from 'react'
+import { fetchBettingHistory, fetchBetEdgePerformance, fetchBettingHistoryDetail } from '../../api/client'
 
 const TIER_CONFIG = {
   S: { bg: 'bg-green-900/40', text: 'text-green-300', border: 'border-green-700' },
@@ -301,6 +301,190 @@ function ByTierGrid({ summary }) {
 }
 
 // ── Main component ───────────────────────────────────────────
+// ─── All Bets: row-level log with filters + CSV export ──────────────────────
+const MODEL_FILTERS = ['All', 'MC', 'GSF', 'MP', 'Consensus', 'MC+GSF', 'MC+MP', 'MC+MP+GSF']
+const MARKET_FILTERS = ['All', 'Spread', 'Moneyline', 'Total']
+const TIER_FILTERS = ['All', 'S', 'A', 'B', 'Untiered']
+const COMBO_FILTERS = new Set(['MC+GSF', 'MC+MP', 'MC+MP+GSF'])
+
+// CSV columns in the order the user asked for.
+const CSV_COLS = [
+  ['year', 'Year'], ['week', 'Week'], ['game', 'Game'], ['market', 'Market'],
+  ['model', 'Model'], ['bet', 'Bet'], ['line', 'Line'],
+  ['wager', 'Wager'], ['kelly_wager', 'Kelly Wager'],
+  ['pl', 'Won/Lost'], ['kelly_pl', 'Kelly Won/Lost'],
+  ['edge', 'Edge'], ['tier', 'Tier'],
+  ['MC', 'MC'], ['GSF', 'GSF'], ['MP', 'MP'],
+  ['MC+GSF', 'MC+GSF'], ['MC+MP', 'MC+MP'], ['MC+MP+GSF', 'MC+MP+GSF'],
+]
+
+function toCsvCell(v) {
+  if (v === null || v === undefined) return ''
+  if (v === true) return 'Y'
+  if (v === false) return ''
+  const s = String(v)
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
+}
+
+function downloadCsv(rows, filename) {
+  const header = CSV_COLS.map(([, label]) => label).join(',')
+  const body = rows.map(r => CSV_COLS.map(([k]) => toCsvCell(r[k])).join(',')).join('\n')
+  const blob = new Blob([header + '\n' + body], { type: 'text/csv;charset=utf-8;' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = filename
+  document.body.appendChild(a)
+  a.click()
+  document.body.removeChild(a)
+  URL.revokeObjectURL(url)
+}
+
+function AllBetsView({ activeYear }) {
+  const [rows, setRows] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
+  const [model, setModel] = useState('All')
+  const [market, setMarket] = useState('All')
+  const [tier, setTier] = useState('All')
+  const [minEdge, setMinEdge] = useState('')
+
+  useEffect(() => {
+    setLoading(true)
+    fetchBettingHistoryDetail()
+      .then(d => setRows(d.bets || []))
+      .catch(e => setError(e.message))
+      .finally(() => setLoading(false))
+  }, [])
+
+  const filtered = useMemo(() => {
+    if (!rows) return []
+    const edgeMin = minEdge === '' ? null : Number(minEdge)
+    return rows.filter(r => {
+      if (activeYear !== 'total' && String(r.year) !== String(activeYear)) return false
+      if (market !== 'All' && r.market !== market) return false
+      if (tier !== 'All' && (tier === 'Untiered' ? r.tier != null : r.tier !== tier)) return false
+      if (edgeMin != null && !(Number(r.edge) >= edgeMin)) return false
+      if (model !== 'All') {
+        // A combo keeps the MC-anchored rows the combo agreed on; a single
+        // model keeps that model's own bets.
+        if (COMBO_FILTERS.has(model)) {
+          if (r.model !== 'MC' || !r[model]) return false
+        } else if (r.model !== model) {
+          return false
+        }
+      }
+      return true
+    })
+  }, [rows, activeYear, model, market, tier, minEdge])
+
+  if (loading) return (
+    <div className="flex items-center justify-center h-40 gap-3">
+      <div className="w-5 h-5 border-2 border-green-600 border-t-transparent rounded-full animate-spin" />
+      <span className="text-gray-400 text-sm">Loading bets…</span>
+    </div>
+  )
+  if (error) return (
+    <div className="bg-red-950/50 border border-red-800 rounded-xl p-4 text-sm text-red-300">
+      Couldn’t load the bet log: {error}
+    </div>
+  )
+
+  const pill = (val, cur, set) => (
+    <button
+      key={val}
+      onClick={() => set(val)}
+      className={`text-xs px-2.5 py-1 rounded-lg border transition-colors ${
+        cur === val ? 'bg-green-600 text-white border-green-600'
+                    : 'border-gray-700 text-gray-400 hover:text-white'}`}
+    >{val}</button>
+  )
+
+  const yearLabel = activeYear === 'total' ? 'all' : activeYear
+  const fname = `bets_${yearLabel}${model !== 'All' ? '_' + model.replace(/\+/g, '-') : ''}` +
+                `${market !== 'All' ? '_' + market : ''}${tier !== 'All' ? '_' + tier : ''}.csv`
+
+  return (
+    <div className="flex flex-col gap-3">
+      {/* Filter bar */}
+      <div className="bg-gray-900 border border-gray-800 rounded-2xl px-4 py-3 flex flex-col gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="text-xs text-gray-500 w-14">Model</span>
+          {MODEL_FILTERS.map(v => pill(v, model, setModel))}
+        </div>
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="text-xs text-gray-500 w-14">Market</span>
+          {MARKET_FILTERS.map(v => pill(v, market, setMarket))}
+        </div>
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="text-xs text-gray-500 w-14">Tier</span>
+          {TIER_FILTERS.map(v => pill(v, tier, setTier))}
+          <span className="text-xs text-gray-500 ml-3">Min edge</span>
+          <input
+            type="number" step="any" value={minEdge}
+            onChange={e => setMinEdge(e.target.value)}
+            placeholder="any"
+            className="w-20 text-xs bg-gray-800 border border-gray-700 rounded-lg px-2 py-1 text-white"
+          />
+        </div>
+        <div className="flex items-center justify-between pt-1">
+          <span className="text-xs text-gray-500">
+            {filtered.length} bet{filtered.length === 1 ? '' : 's'}
+            {activeYear === 'total' ? ' (all years)' : ` · ${activeYear}`}
+          </span>
+          <button
+            onClick={() => downloadCsv(filtered, fname)}
+            disabled={!filtered.length}
+            className="text-xs px-3 py-1.5 rounded-lg bg-green-600 text-white font-medium hover:bg-green-500 disabled:opacity-40 disabled:cursor-not-allowed"
+          >Download CSV</button>
+        </div>
+        <p className="text-[11px] text-gray-600">
+          Combo filters (MC+GSF, MC+MP, MC+MP+GSF) show the MC bets the other model(s) also picked.
+          Wager/Kelly are recorded only for MC; GSF/MP/Consensus are flat units.
+        </p>
+      </div>
+
+      {/* Table */}
+      <div className="bg-gray-900 border border-gray-800 rounded-2xl overflow-hidden">
+        <div className="overflow-x-auto max-h-[60vh]">
+          <table className="w-full text-xs whitespace-nowrap">
+            <thead className="sticky top-0 bg-gray-900 text-gray-400">
+              <tr className="border-b border-gray-800">
+                {['Wk', 'Game', 'Mkt', 'Model', 'Bet', 'Line', 'Wager', 'Kelly W.',
+                  'W/L', 'Kelly W/L', 'Edge', 'Tier', 'MC', 'GSF', 'MP', 'MC+GSF', 'MC+MP', 'MC+MP+GSF']
+                  .map(h => <th key={h} className="px-2 py-2 text-left font-medium">{h}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.length === 0 ? (
+                <tr><td colSpan={18} className="px-4 py-8 text-center text-gray-500">No bets match these filters</td></tr>
+              ) : filtered.map((r, i) => (
+                <tr key={i} className="border-b border-gray-800/60 hover:bg-gray-800/40">
+                  <td className="px-2 py-1.5 text-gray-400">{r.week}</td>
+                  <td className="px-2 py-1.5 text-white">{r.game}</td>
+                  <td className="px-2 py-1.5 text-gray-400">{r.market}</td>
+                  <td className="px-2 py-1.5 text-gray-300">{r.model}</td>
+                  <td className="px-2 py-1.5 text-white">{r.bet}</td>
+                  <td className="px-2 py-1.5 text-gray-400">{r.line}</td>
+                  <td className="px-2 py-1.5 text-gray-400">{r.wager ?? ''}</td>
+                  <td className="px-2 py-1.5 text-gray-400">{r.kelly_wager ?? ''}</td>
+                  <td className={`px-2 py-1.5 ${plColor(r.pl)}`}>{r.pl == null ? '' : fmtPL(r.pl)}</td>
+                  <td className={`px-2 py-1.5 ${plColor(r.kelly_pl)}`}>{r.kelly_pl == null ? '' : fmtPL(r.kelly_pl)}</td>
+                  <td className="px-2 py-1.5 text-gray-400">{r.edge ?? ''}</td>
+                  <td className="px-2 py-1.5 text-gray-300">{r.tier ?? '—'}</td>
+                  {['MC', 'GSF', 'MP', 'MC+GSF', 'MC+MP', 'MC+MP+GSF'].map(k => (
+                    <td key={k} className="px-2 py-1.5 text-center">{r[k] ? <span className="text-green-500">✓</span> : ''}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export default function BetHistoryView() {
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -395,6 +579,16 @@ export default function BetHistoryView() {
           >
             By Bet Type
           </button>
+          <button
+            onClick={() => setView('all_bets')}
+            className={`text-xs px-3 py-1.5 rounded-lg border transition-colors ${
+              view === 'all_bets'
+                ? 'bg-gray-700 text-white border-gray-600'
+                : 'border-gray-700 text-gray-400 hover:text-white'
+            }`}
+          >
+            All Bets
+          </button>
         </div>
       </div>
 
@@ -406,23 +600,31 @@ export default function BetHistoryView() {
         <p className="text-xs text-gray-500">
           {view === 'by_tier'
             ? 'Records and P/L grouped by edge tier (S/A/B)'
-            : 'Records and P/L grouped by bet type'}
+            : view === 'by_bet_type'
+            ? 'Records and P/L grouped by bet type'
+            : 'Every individual bet — filter and export to CSV'}
         </p>
       </div>
 
       {/* Content */}
-      {!currentSummary ? (
-        <div className="bg-gray-900 border border-gray-800 rounded-2xl flex items-center justify-center h-40">
-          <p className="text-gray-500 text-sm">No data available for this period</p>
-        </div>
-      ) : view === 'by_tier' ? (
-        <ByTierGrid summary={currentSummary} />
+      {view === 'all_bets' ? (
+        <AllBetsView activeYear={activeYear} />
       ) : (
-        <ByBetTypeTable summary={currentSummary} />
-      )}
+        <>
+          {!currentSummary ? (
+            <div className="bg-gray-900 border border-gray-800 rounded-2xl flex items-center justify-center h-40">
+              <p className="text-gray-500 text-sm">No data available for this period</p>
+            </div>
+          ) : view === 'by_tier' ? (
+            <ByTierGrid summary={currentSummary} />
+          ) : (
+            <ByBetTypeTable summary={currentSummary} />
+          )}
 
-      {/* Model-agreement combos — respects the selected year */}
-      <ByAgreementTable edgePerf={edgePerf} activeYear={activeYear} />
+          {/* Model-agreement combos — respects the selected year */}
+          <ByAgreementTable edgePerf={edgePerf} activeYear={activeYear} />
+        </>
+      )}
 
       {/* Methodology note */}
       <div className="bg-gray-900/50 border border-gray-800 rounded-xl p-4 text-xs text-gray-500">
