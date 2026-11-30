@@ -47,6 +47,35 @@ app.add_middleware(
 DATA_DIR = os.environ.get("DATA_DIR", ".")
 
 
+@app.on_event("startup")
+def _warm_up():
+    """Warm the heavy lazy imports and the first data read at BOOT, before the
+    app accepts traffic.
+
+    Why: a fresh deploy's first page load fires ~15 requests at once, several
+    of which race the first-time import of contest_config / contest_live_stats
+    (which loads calibrated pick-model weights) / entry_analytics. On a cold
+    container that contention can wedge every request — including the trivial
+    "/" — past Railway's 15s gateway timeout. Because the process hangs rather
+    than exits, restartPolicy "ON_FAILURE" never restarts it, so it stays
+    wedged until a manual restart. Doing this work here, while uvicorn is still
+    starting up, means the modules and data are already loaded by the time the
+    app goes live and the first burst races nothing. Best-effort: any failure
+    is logged and never blocks boot (the endpoints still import lazily)."""
+    import importlib
+    for mod in ("contest_config", "circa_config", "splash_config",
+                "contest_live_stats", "entry_analytics"):
+        try:
+            importlib.import_module(mod)
+        except Exception as e:  # pragma: no cover - warmup is best-effort
+            print(f"[warmup] import {mod} skipped: {e!r}")
+    try:
+        load_current_data(DATA_DIR)
+        print("[warmup] modules + current data preloaded; API warm.")
+    except Exception as e:  # pragma: no cover - warmup is best-effort
+        print(f"[warmup] load_current_data skipped: {e!r}")
+
+
 def clean_df(df: pd.DataFrame) -> pd.DataFrame:
     """Replace NaN, inf and other non-JSON-compliant values."""
     # Replace inf values first
@@ -1932,6 +1961,208 @@ def get_betting_history(year: int = Query(None)):
         import traceback
         traceback.print_exc()
         raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.get("/api/betting-history/detail")
+def get_betting_history_detail(year: int = Query(None)):
+    """
+    Row-level bet log for the Bet History tab's "All Bets" view and CSV export.
+
+    One row per (game, market, model) that had a real settled bet, carrying the
+    pick, sportsbook line, edge, tier, flat + Kelly wager, flat + Kelly P/L, and
+    model-agreement flags (which models / combos picked the SAME side). The real
+    models are GSF, MP, MC (Sim) and Consensus (the blend of all three); the
+    MC+GSF / MC+MP / MC+MP+GSF combos are agreement flags, not separate bets.
+    Wager / Kelly amounts only exist for MC bets; GSF/MP/Consensus are flat
+    units. Optional ?year= returns a single season; otherwise every season is
+    returned, each row tagged with its year.
+    """
+    try:
+        pattern = os.path.join(DATA_DIR, "nfl-power-ratings/final_data/*_final_data")
+        available_years = []
+        for d in sorted(glob.glob(pattern)):
+            try:
+                y = int(os.path.basename(d).split("_")[0])
+                if glob.glob(os.path.join(d, "Season_*_Through_Week_*_Final_Data.csv")):
+                    available_years.append(y)
+            except ValueError:
+                pass
+        years_to_load = ([year] if year in available_years else []) if year else available_years
+        if not years_to_load:
+            raise FileNotFoundError("No betting history data found")
+
+        # Full column prefix the pipeline wrote for each model's Bet/Edge cols.
+        MODEL_COL = {"GSF": "GSF", "MP": "Massey-Peabody", "MC": "Monte Carlo",
+                     "Consensus": "Consensus"}
+        # Prefix used in the "{..} Win/Loss" / "{..} P/L" columns (MC -> "Sim").
+        WL_PREFIX = {"GSF": "GSF", "MP": "MP", "MC": "Sim", "Consensus": "Consensus"}
+        # Which markets each model actually bets.
+        MODEL_MARKETS = {"GSF": ["Spread", "Moneyline"],
+                         "MP": ["Spread", "Moneyline"],
+                         "MC": ["Spread", "Moneyline", "Total"],
+                         "Consensus": ["Spread", "Moneyline"]}
+        TIER_TYPE = {
+            ("GSF", "Spread"): "gsf_spread", ("MP", "Spread"): "generic_spread",
+            ("MC", "Spread"): "mc_spread", ("Consensus", "Spread"): "generic_spread",
+            ("GSF", "Moneyline"): "generic_ml", ("MP", "Moneyline"): "generic_ml",
+            ("MC", "Moneyline"): "mc_ml", ("Consensus", "Moneyline"): "generic_ml",
+            ("MC", "Total"): "mc_total",
+        }
+        # MC wager columns per market (flat unit, Kelly).
+        MC_WAGER = {"Spread": ("MC Spread Unit Wager", "MC Spread Kelly Wager"),
+                    "Moneyline": ("MC ML Unit Wager", "MC ML Kelly Wager"),
+                    "Total": ("MC Total Unit Wager", "MC Total Kelly Wager")}
+        FLAT_UNIT = 100.0  # GSF/MP/Consensus are tracked as flat $100 units
+
+        def classify_tier(tier_type, edge_val):
+            if edge_val is None or pd.isna(edge_val):
+                return None
+            e = float(edge_val)
+            if tier_type == "mc_spread":
+                if e >= 4.0: return "S"
+                if 1.0 <= e < 2.0: return "A"
+                if e >= 0 and not (2.0 <= e < 3.0): return "B"
+                return None
+            if tier_type == "mc_ml":
+                if e >= 0.15: return "S"
+                if e >= 0.10: return "A"
+                if e >= 0.05: return "B"
+                return None
+            if tier_type == "mc_total":
+                if e >= 5.0: return "S"
+                if e >= 3.0: return "A"
+                if 1.0 <= e < 2.0: return "B"
+                return None
+            if tier_type == "gsf_spread":
+                if 2.0 <= e < 3.0: return "A"
+                return None
+            if tier_type in ("generic_spread", "generic_ml"):
+                if e >= 4.0: return "S"
+                if e >= 2.0: return "A"
+                if e >= 0: return "B"
+                return None
+            return None
+
+        def val(row, col):
+            if col not in row:
+                return None
+            v = row[col]
+            return None if (v is None or (isinstance(v, float) and pd.isna(v)) or
+                            (isinstance(v, str) and v.strip() == "")) else v
+
+        def fnum(row, col):
+            v = val(row, col)
+            try:
+                return float(v)
+            except (TypeError, ValueError):
+                return None
+
+        week_col = None  # resolved per-df below
+
+        def line_for(row, model_full, market, pick, home, away):
+            """Sportsbook line string for the picked side."""
+            if market == "Spread":
+                col = "Home Team Sportsbook Spread" if pick == home else "Away Team Sportsbook Spread"
+                v = fnum(row, col)
+                return (f"{v:+g}" if v is not None else None)
+            if market == "Moneyline":
+                col = "Home Team Sportsbook Moneyline" if pick == home else "Away Team Sportsbook Moneyline"
+                v = fnum(row, col)
+                return (f"{v:+g}" if v is not None else None)
+            if market == "Total":
+                v = fnum(row, "Total Line")
+                return (f"{v:g}" if v is not None else None)
+            return None
+
+        def load_year_data(y):
+            ydir = os.path.join(DATA_DIR, f"nfl-power-ratings/final_data/{y}_final_data")
+            files = glob.glob(os.path.join(ydir, "Season_*_Through_Week_*_Final_Data.csv"))
+            if not files:
+                return None
+            def wk(p):
+                try:
+                    return int(os.path.basename(p).split("_Week_")[1].split("_Final")[0])
+                except Exception:
+                    return 0
+            return pd.read_csv(max(files, key=wk))
+
+        rows = []
+        for y in years_to_load:
+            df = load_year_data(y)
+            if df is None:
+                continue
+            wcol = "NFL Week" if "NFL Week" in df.columns else (
+                "Week_x" if "Week_x" in df.columns else ("Week" if "Week" in df.columns else None))
+            for _, row in df.iterrows():
+                home = val(row, "Home Team")
+                away = val(row, "Away Team")
+                game = f"{away} @ {home}" if home and away else (home or away or "")
+                week = val(row, wcol) if wcol else None
+                # Per-market model picks, for agreement flags.
+                for market in ("Spread", "Moneyline", "Total"):
+                    picks = {}
+                    for mdl, full in MODEL_COL.items():
+                        if market in MODEL_MARKETS[mdl]:
+                            picks[mdl] = val(row, f"{full} {market} Bet")
+                    for mdl in MODEL_COL:
+                        if market not in MODEL_MARKETS[mdl]:
+                            continue
+                        # MP wasn't reliably tracked before 2026 (see the summary
+                        # endpoint's MP_MIN_YEAR guard) — drop those rows.
+                        if mdl == "MP" and y < 2026:
+                            continue
+                        label = f"{WL_PREFIX[mdl]} {market}"
+                        wl = val(row, f"{label} Win/Loss")
+                        if wl not in ("Win", "Loss", "Push"):
+                            continue  # not a real settled bet
+                        pick = picks.get(mdl)
+                        edge = fnum(row, f"{MODEL_COL[mdl]} {market} Edge")
+                        tier = classify_tier(TIER_TYPE.get((mdl, market)), edge)
+                        pl = fnum(row, f"{label} P/L")
+                        # Wager + Kelly (MC has recorded stakes; others flat).
+                        if mdl == "MC":
+                            uw, kw = MC_WAGER[market]
+                            wager = fnum(row, uw)
+                            kelly_wager = fnum(row, kw)
+                            k_label = f"Sim {market} (Kelly)"
+                            k_wl = val(row, f"{k_label} Win/Loss")
+                            kelly_pl = fnum(row, f"{k_label} P/L") if k_wl in ("Win", "Loss", "Push") else None
+                        else:
+                            wager, kelly_wager, kelly_pl = FLAT_UNIT, None, None
+                        # Agreement flags (same side as this row's pick).
+                        a_mc = picks.get("MC") is not None and picks.get("MC") == pick
+                        a_gsf = picks.get("GSF") is not None and picks.get("GSF") == pick
+                        a_mp = picks.get("MP") is not None and picks.get("MP") == pick
+                        rows.append({
+                            "year": y, "week": week, "game": game,
+                            "away_team": away, "home_team": home,
+                            "model": mdl, "market": market,
+                            "bet": pick, "line": line_for(row, MODEL_COL[mdl], market, pick, home, away),
+                            "edge": round(edge, 3) if edge is not None else None,
+                            "tier": tier,
+                            "wager": wager, "kelly_wager": kelly_wager,
+                            "pl": round(pl, 2) if pl is not None else None,
+                            "kelly_pl": round(kelly_pl, 2) if kelly_pl is not None else None,
+                            "result": wl,
+                            "MC": bool(a_mc), "GSF": bool(a_gsf), "MP": bool(a_mp),
+                            "MC+GSF": bool(a_mc and a_gsf),
+                            "MC+MP": bool(a_mc and a_mp),
+                            "MC+MP+GSF": bool(a_mc and a_mp and a_gsf),
+                        })
+
+        return JSONResponse(content=sanitize({
+            "available_years": sorted(available_years, reverse=True),
+            "count": len(rows),
+            "bets": rows,
+        }))
+
+    except FileNotFoundError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        raise HTTPException(status_code=500, detail=str(e))
+
 
 @app.get("/api/transactions/years/available")
 def get_transaction_years():
