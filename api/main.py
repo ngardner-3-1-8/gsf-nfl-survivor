@@ -823,8 +823,14 @@ def get_recommended_bets(year: int = Query(None)):
                     d["gsf_spread"] = _num(row.get(f"Generic Sports Fan {side} Team Spread"))
                     d["mc_spread"]  = _num(row.get(f"Monte Carlo {side} Team Spread"))
                     d["consensus_spread"] = _num(row.get(f"Consensus {side} Team Spread"))
-                    d["sim_spread_mean"]   = _num(row.get("Sim_Spread_Mean"))
-                    d["sim_spread_median"] = _num(row.get("Sim_Spread_Median"))
+                    # Sim_Spread_Mean/Median are stored in the HOME team's frame,
+                    # unlike the per-side model spreads above. Orient them to the
+                    # picked side (negate for an away pick) so all the spread rows
+                    # in the card read in the same convention.
+                    _smean = _num(row.get("Sim_Spread_Mean"))
+                    _smed  = _num(row.get("Sim_Spread_Median"))
+                    d["sim_spread_mean"]   = _smean if (is_home or _smean is None) else -_smean
+                    d["sim_spread_median"] = _smed  if (is_home or _smed  is None) else -_smed
                 elif cat == "Total":
                     d["sportsbook_line"] = _num(row.get("Total Line"))
                     d["mc_total"]        = _num(row.get("Monte Carlo Total"))
