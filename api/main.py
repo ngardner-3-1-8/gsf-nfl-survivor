@@ -2083,7 +2083,13 @@ def get_betting_history_detail(year: int = Query(None)):
             if market == "Spread":
                 col = "Home Team Sportsbook Spread" if pick == home else "Away Team Sportsbook Spread"
                 v = fnum(row, col)
-                return (f"{v:+g}" if v is not None else None)
+                if v is None:
+                    return None
+                # The pipeline stores the spread with the FAVORITE as a positive
+                # number (a power-margin convention), which is the opposite of
+                # the betting line. Negate so the displayed line reads the normal
+                # way: a favored pick shows "-8.5", an underdog pick "+8.5".
+                return "PK" if v == 0 else f"{-v:+g}"
             if market == "Moneyline":
                 col = "Home Team Sportsbook Moneyline" if pick == home else "Away Team Sportsbook Moneyline"
                 v = fnum(row, col)
