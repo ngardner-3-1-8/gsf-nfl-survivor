@@ -733,6 +733,13 @@ def get_recommended_bets(year: int = Query(None)):
             df = data["sim_df"]
             upcoming_week = data["upcoming_week"]
             year = current_year
+            # load_current_data now serves the whole-season Live Schedule, but
+            # this tab should only show the UPCOMING + future weeks, exactly as
+            # it did when it read the per-week sim file. Restrict on Week_x (the
+            # Circa-shifted week upcoming_week is expressed in). Completed weeks
+            # belong in the Bet History tab, not here.
+            if "Week_x" in df.columns:
+                df = df[pd.to_numeric(df["Week_x"], errors="coerce") >= upcoming_week].copy()
 
         df = df.replace([np.inf, -np.inf], np.nan)
 
