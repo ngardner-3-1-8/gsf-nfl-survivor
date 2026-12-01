@@ -1,0 +1,78 @@
+name: Regrade Spreads (one-off)
+
+# Manual, one-off correction for the inverted spread-grading bug. Recomputes
+# every spread bet's Win/Loss + P/L in the season Final_Data file(s) from the
+# actual scores with the correct sign (moneyline/totals untouched). Safe to
+# re-run — it always recomputes from scores, never from the current grade.
+# Run it once after weekly_1's forward-fix is deployed; future weeks grade
+# correctly on their own.
+
+on:
+  workflow_dispatch:
+    inputs:
+      year:
+        description: "Season year to regrade"
+        required: true
+        default: "2026"
+      dry_run:
+        description: "Report changes only — write/commit nothing"
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  regrade:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install pandas numpy
+
+      - name: Regrade spreads
+        run: |
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            python regrade_spreads.py --year "${{ inputs.year }}" --dry-run
+          else
+            python regrade_spreads.py --year "${{ inputs.year }}"
+          fi
+
+      - name: Commit, push, and trigger a Railway deploy
+        if: ${{ !inputs.dry_run }}
+        env:
+          GH_TOKEN: ${{ secrets.PIPELINE_PAT || github.token }}
+        run: |
+          git config --global user.name 'GitHub Action'
+          git config --global user.email 'action@github.com'
+          # Drop the local .bak backups the script writes; stage only the
+          # corrected season CSVs (the *.csv glob never matches *.csv.bak).
+          rm -f nfl-power-ratings/final_data/*/*.bak
+          git add nfl-power-ratings/final_data/*/Season_*_Final_Data.csv
+          if git diff --cached --quiet; then
+            echo "No spread changes to commit — nothing to do."
+            exit 0
+          fi
+          # Touch the Railway deploy trigger so the corrected data goes live
+          # (the API reads final_data from the deployed image).
+          date -u +"%Y-%m-%dT%H:%M:%SZ" > railway-deploy-trigger.txt
+          git add railway-deploy-trigger.txt
+          git commit -m "Regrade spread Win/Loss + P/L with corrected sign (one-off, year ${{ inputs.year }})"
+          n=0
+          until [ "$n" -ge 5 ]; do
+            if git push; then echo "Pushed corrected data + deploy trigger."; exit 0; fi
+            n=$((n + 1))
+            echo "push failed (attempt $n; often a transient error) — retrying in $((n * 10))s..."
+            sleep $((n * 10))
+          done
+          echo "::error::Could not push after 5 attempts."; exit 1
