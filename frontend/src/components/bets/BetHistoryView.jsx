@@ -302,10 +302,13 @@ function ByTierGrid({ summary }) {
 
 // ── Main component ───────────────────────────────────────────
 // ─── All Bets: row-level log with filters + CSV export ──────────────────────
-const MODEL_FILTERS = ['All', 'MC', 'GSF', 'MP', 'Consensus', 'MC+GSF', 'MC+MP', 'MC+MP+GSF']
+const MODEL_FILTERS = ['All', 'MC', 'GSF', 'MP', 'Consensus', 'MC+GSF', 'MC+MP', 'MP+GSF', 'MC+MP+GSF']
 const MARKET_FILTERS = ['All', 'Spread', 'Moneyline', 'Total']
 const TIER_FILTERS = ['All', 'S', 'A', 'B', 'Untiered']
-const COMBO_FILTERS = new Set(['MC+GSF', 'MC+MP', 'MC+MP+GSF'])
+const COMBO_FILTERS = new Set(['MC+GSF', 'MC+MP', 'MP+GSF', 'MC+MP+GSF'])
+// A combo keeps ONE row per game/market (the anchor model's bet the others
+// agreed with) so counts aren't doubled: MC when it's in the combo, else MP.
+const COMBO_ANCHOR = { 'MC+GSF': 'MC', 'MC+MP': 'MC', 'MC+MP+GSF': 'MC', 'MP+GSF': 'MP' }
 
 // CSV columns in the order the user asked for.
 const CSV_COLS = [
@@ -315,8 +318,14 @@ const CSV_COLS = [
   ['pl', 'Won/Lost'], ['kelly_pl', 'Kelly Won/Lost'],
   ['edge', 'Edge'], ['tier', 'Tier'],
   ['MC', 'MC'], ['GSF', 'GSF'], ['MP', 'MP'],
-  ['MC+GSF', 'MC+GSF'], ['MC+MP', 'MC+MP'], ['MC+MP+GSF', 'MC+MP+GSF'],
+  ['MC+GSF', 'MC+GSF'], ['MC+MP', 'MC+MP'], ['MP+GSF', 'MP+GSF'], ['MC+MP+GSF', 'MC+MP+GSF'],
 ]
+
+function fmtMoney(v) {
+  if (v === null || v === undefined || isNaN(v)) return '—'
+  const n = Number(v)
+  return (n < 0 ? '-$' : '$') + Math.abs(n).toLocaleString(undefined, { maximumFractionDigits: 0 })
+}
 
 function toCsvCell(v) {
   if (v === null || v === undefined) return ''
@@ -366,10 +375,11 @@ function AllBetsView({ activeYear }) {
       if (tier !== 'All' && (tier === 'Untiered' ? r.tier != null : r.tier !== tier)) return false
       if (edgeMin != null && !(Number(r.edge) >= edgeMin)) return false
       if (model !== 'All') {
-        // A combo keeps the MC-anchored rows the combo agreed on; a single
-        // model keeps that model's own bets.
+        // A combo keeps ONE row per game/market — the anchor model's bet the
+        // others agreed with — so counts/tiles aren't doubled. A single model
+        // keeps that model's own bets.
         if (COMBO_FILTERS.has(model)) {
-          if (r.model !== 'MC' || !r[model]) return false
+          if (r.model !== COMBO_ANCHOR[model] || !r[model]) return false
         } else if (r.model !== model) {
           return false
         }
@@ -377,6 +387,33 @@ function AllBetsView({ activeYear }) {
       return true
     })
   }, [rows, activeYear, model, market, tier, minEdge])
+
+  // Aggregate performance for the current filter selection.
+  const stats = useMemo(() => {
+    let w = 0, l = 0, p = 0, wager = 0, pl = 0
+    let kWager = 0, kPl = 0, kN = 0
+    for (const r of filtered) {
+      if (r.result === 'Win') w++
+      else if (r.result === 'Loss') l++
+      else if (r.result === 'Push') p++
+      if (r.result === 'Win' || r.result === 'Loss') {        // settled (flat)
+        wager += Number(r.wager) || 0
+        pl += Number(r.pl) || 0
+      }
+      if (r.kelly_pl != null && (r.result === 'Win' || r.result === 'Loss')) {  // Kelly, MC only
+        kWager += Number(r.kelly_wager) || 0
+        kPl += Number(r.kelly_pl) || 0
+        kN++
+      }
+    }
+    const settled = w + l
+    return {
+      w, l, p, settled, wager, pl,
+      winPct: settled > 0 ? (w / settled) * 100 : null,
+      roi: wager > 0 ? (pl / wager) * 100 : null,
+      kWager, kPl, kN, kRoi: kWager > 0 ? (kPl / kWager) * 100 : null,
+    }
+  }, [filtered])
 
   if (loading) return (
     <div className="flex items-center justify-center h-40 gap-3">
@@ -439,9 +476,45 @@ function AllBetsView({ activeYear }) {
           >Download CSV</button>
         </div>
         <p className="text-[11px] text-gray-600">
-          Combo filters (MC+GSF, MC+MP, MC+MP+GSF) show the MC bets the other model(s) also picked.
-          Wager/Kelly are recorded only for MC; GSF/MP/Consensus are flat units.
+          Combo filters show one row per game — the agreed bet (MC when present, else MP) the other
+          model(s) also picked. Wager/Kelly are recorded only for MC; GSF/MP/Consensus are flat units.
         </p>
+      </div>
+
+      {/* Summary tiles — reflect the active filters */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div className="bg-gray-900 border border-gray-800 rounded-2xl p-4">
+          <p className="text-[11px] text-gray-500 uppercase tracking-wide">Record (W-L-P)</p>
+          <p className="text-white font-semibold text-lg mt-1">
+            {stats.w}-{stats.l}{stats.p ? `-${stats.p}` : ''}
+          </p>
+          <p className="text-xs text-gray-500 mt-0.5">
+            {stats.winPct == null ? '—' : `${fmtPct(stats.winPct)} win`} · {stats.settled} settled
+          </p>
+        </div>
+        <div className="bg-gray-900 border border-gray-800 rounded-2xl p-4">
+          <p className="text-[11px] text-gray-500 uppercase tracking-wide">Wagered</p>
+          <p className="text-white font-semibold text-lg mt-1">{fmtMoney(stats.wager)}</p>
+          <p className="text-xs text-gray-500 mt-0.5">flat units, settled bets</p>
+        </div>
+        <div className="bg-gray-900 border border-gray-800 rounded-2xl p-4">
+          <p className="text-[11px] text-gray-500 uppercase tracking-wide">Won / Lost</p>
+          <p className={`font-semibold text-lg mt-1 ${plColor(stats.pl)}`}>{fmtMoney(stats.pl)}</p>
+          <p className="text-xs text-gray-500 mt-0.5">net P/L</p>
+        </div>
+        <div className="bg-gray-900 border border-gray-800 rounded-2xl p-4">
+          <p className="text-[11px] text-gray-500 uppercase tracking-wide">ROI</p>
+          <p className={`font-semibold text-lg mt-1 ${plColor(stats.roi)}`}>
+            {stats.roi == null ? '—' : fmtPct(stats.roi)}
+          </p>
+          <p className="text-xs text-gray-500 mt-0.5">P/L ÷ wagered</p>
+          {stats.kN > 0 && (
+            <p className="text-[11px] text-gray-500 mt-1 pt-1 border-t border-gray-800">
+              Kelly: <span className={plColor(stats.kPl)}>{fmtMoney(stats.kPl)}</span>
+              {' '}on {fmtMoney(stats.kWager)} ({stats.kRoi == null ? '—' : fmtPct(stats.kRoi)})
+            </p>
+          )}
+        </div>
       </div>
 
       {/* Table */}
@@ -451,13 +524,13 @@ function AllBetsView({ activeYear }) {
             <thead className="sticky top-0 bg-gray-900 text-gray-400">
               <tr className="border-b border-gray-800">
                 {['Wk', 'Game', 'Mkt', 'Model', 'Bet', 'Line', 'Wager', 'Kelly W.',
-                  'W/L', 'Kelly W/L', 'Edge', 'Tier', 'MC', 'GSF', 'MP', 'MC+GSF', 'MC+MP', 'MC+MP+GSF']
+                  'W/L', 'Kelly W/L', 'Edge', 'Tier', 'MC', 'GSF', 'MP', 'MC+GSF', 'MC+MP', 'MP+GSF', 'MC+MP+GSF']
                   .map(h => <th key={h} className="px-2 py-2 text-left font-medium">{h}</th>)}
               </tr>
             </thead>
             <tbody>
               {filtered.length === 0 ? (
-                <tr><td colSpan={18} className="px-4 py-8 text-center text-gray-500">No bets match these filters</td></tr>
+                <tr><td colSpan={19} className="px-4 py-8 text-center text-gray-500">No bets match these filters</td></tr>
               ) : filtered.map((r, i) => (
                 <tr key={i} className="border-b border-gray-800/60 hover:bg-gray-800/40">
                   <td className="px-2 py-1.5 text-gray-400">{r.week}</td>
@@ -472,7 +545,7 @@ function AllBetsView({ activeYear }) {
                   <td className={`px-2 py-1.5 ${plColor(r.kelly_pl)}`}>{r.kelly_pl == null ? '' : fmtPL(r.kelly_pl)}</td>
                   <td className="px-2 py-1.5 text-gray-400">{r.edge ?? ''}</td>
                   <td className="px-2 py-1.5 text-gray-300">{r.tier ?? '—'}</td>
-                  {['MC', 'GSF', 'MP', 'MC+GSF', 'MC+MP', 'MC+MP+GSF'].map(k => (
+                  {['MC', 'GSF', 'MP', 'MC+GSF', 'MC+MP', 'MP+GSF', 'MC+MP+GSF'].map(k => (
                     <td key={k} className="px-2 py-1.5 text-center">{r[k] ? <span className="text-green-500">✓</span> : ''}</td>
                   ))}
                 </tr>
