@@ -3168,8 +3168,18 @@ def loop_through_historical_final_data(date_str):
                         continue
 
                     if bet_type == "spread":
-                        home_s = row.get(config["home_spread"], 0)
-                        away_s = row.get(config["away_spread"], 0)
+                        # The "* Team Sportsbook Spread" columns store the spread
+                        # with the FAVORITE AS POSITIVE (a power-margin
+                        # convention), the opposite of a betting line. spread_result
+                        # uses the standard cover formula (favorite negative), so
+                        # negate here — otherwise every spread graded within its
+                        # margin is scored as its own opposite (a favorite that
+                        # lost still "covers"). Moneyline/total don't use the
+                        # spread sign and are unaffected.
+                        _hs = row.get(config["home_spread"])
+                        _as = row.get(config["away_spread"])
+                        home_s = -float(_hs) if pd.notna(_hs) else 0.0
+                        away_s = -float(_as) if pd.notna(_as) else 0.0
                         won    = spread_result(
                             bet_team, home_team, home_pts, away_pts,
                             home_s, away_s
