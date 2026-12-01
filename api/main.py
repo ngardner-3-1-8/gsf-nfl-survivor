@@ -743,6 +743,17 @@ def get_recommended_bets(year: int = Query(None)):
 
         df = df.replace([np.inf, -np.inf], np.nan)
 
+        # Human-facing label for the upcoming week. upcoming_week is the internal
+        # Circa-shifted Week_x (e.g. 14 after Thanksgiving); the Circa Week value
+        # is the number the contest/user actually calls it (e.g. "13", or a
+        # holiday name like "Thanksgiving"). Surface it so the UI can show that
+        # instead of the shifted index.
+        upcoming_circa_week = None
+        if "Week_x" in df.columns and "Circa Week" in df.columns:
+            _m = df[pd.to_numeric(df["Week_x"], errors="coerce") == upcoming_week]
+            if not _m.empty and pd.notna(_m.iloc[0]["Circa Week"]):
+                upcoming_circa_week = str(_m.iloc[0]["Circa Week"])
+
         # Tier function unchanged
         def tier(bet_type, edge_val):
             e = float(edge_val) if edge_val is not None and not pd.isna(edge_val) else None
@@ -977,6 +988,7 @@ def get_recommended_bets(year: int = Query(None)):
 
         return JSONResponse(content=sanitize({
             "upcoming_week": upcoming_week,
+            "upcoming_circa_week": upcoming_circa_week,
             "target_year": year,
             "is_historical": is_historical,
             "bets": bets,
