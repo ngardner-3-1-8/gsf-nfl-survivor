@@ -507,7 +507,7 @@ export default function RecommendedBetsView() {
         <div>
           <p className="text-white font-semibold text-sm">
             {isHistorical ? 'Backtest' : 'Recommended'} Bets — {data?.target_year}
-            {!isHistorical && ` Week ${data?.upcoming_week}`}
+            {!isHistorical && ` Week ${data?.upcoming_circa_week ?? data?.upcoming_week}`}
           </p>
           <p className="text-gray-500 text-xs mt-0.5">
             {isHistorical
