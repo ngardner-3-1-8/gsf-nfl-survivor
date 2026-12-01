@@ -2178,6 +2178,7 @@ def get_betting_history_detail(year: int = Query(None)):
                             "MC": bool(a_mc), "GSF": bool(a_gsf), "MP": bool(a_mp),
                             "MC+GSF": bool(a_mc and a_gsf),
                             "MC+MP": bool(a_mc and a_mp),
+                            "MP+GSF": bool(a_mp and a_gsf),
                             "MC+MP+GSF": bool(a_mc and a_mp and a_gsf),
                         })
 
