@@ -25,6 +25,22 @@ import pandas as pd
 KEYS = ["NFL Week", "Home Team", "Away Team"]
 
 
+def _detect_year(data_dir):
+    """Pick the latest season year present, from the sim files and the
+    {year}_final_data directories, so the pipeline step needs no yearly bump."""
+    years = set()
+    ratings = os.path.join(data_dir, "nfl-power-ratings")
+    for f in glob.glob(os.path.join(ratings, "final_sim_results_with_variance_week_*_*.csv")):
+        m = re.search(r"_week_\d+_(\d{4})\.csv$", os.path.basename(f))
+        if m:
+            years.add(int(m.group(1)))
+    for d in glob.glob(os.path.join(ratings, "final_data", "*_final_data")):
+        m = re.search(r"(\d{4})_final_data$", os.path.basename(d))
+        if m:
+            years.add(int(m.group(1)))
+    return max(years) if years else None
+
+
 def _latest_final_data(data_dir, year):
     pat = os.path.join(data_dir, "nfl-power-ratings", "final_data",
                        f"{year}_final_data",
@@ -48,20 +64,35 @@ def _latest_sim(data_dir, year):
     return best, (best_w if best is not None else None)
 
 
-def build(data_dir=".", year=2026):
+def build(data_dir=".", year=None):
+    if year is None:
+        year = _detect_year(data_dir)
+        if year is None:
+            raise SystemExit(f"Could not detect a season year under {data_dir}/nfl-power-ratings.")
+        print(f"  detected season year: {year}")
     fd_path, last_completed = _latest_final_data(data_dir, year)
     sim_path, upcoming = _latest_sim(data_dir, year)
     out = os.path.join(data_dir, "nfl-power-ratings", f"live_schedule_{year}.csv")
 
+    fd = pd.read_csv(fd_path) if fd_path is not None else None
+    sim = pd.read_csv(sim_path) if sim_path is not None else None
+
     frames = []
-    if fd_path is not None:
-        fd = pd.read_csv(fd_path)
+    if fd is not None:
         frames.append(fd)
-        print(f"  actuals   : {os.path.basename(fd_path)} (NFL weeks 1..{last_completed}, {len(fd)} rows)")
-    if sim_path is not None:
-        sim = pd.read_csv(sim_path)
-        if fd_path is not None and last_completed is not None and "NFL Week" in sim.columns:
-            sim = sim[pd.to_numeric(sim["NFL Week"], errors="coerce") > last_completed]
+        print(f"  actuals   : {os.path.basename(fd_path)} (through week {last_completed}, {len(fd)} rows)")
+    if sim is not None:
+        # Keep only the sim's weeks that the actuals DON'T already cover. Split
+        # on "Week_x" (the Circa-shifted week), because that is the numbering the
+        # final-data filename ("Through_Week_N") and both files share — NOT the
+        # raw "NFL Week". The two diverge at holiday weeks (Circa inserts a
+        # Thanksgiving/Christmas week, so Week_x = NFL Week + 1 afterwards); using
+        # NFL Week here silently dropped the upcoming NFL week during those weeks.
+        split_col = "Week_x" if (fd is not None and "Week_x" in sim.columns and "Week_x" in fd.columns) else (
+            "NFL Week" if (fd is not None and "NFL Week" in sim.columns and "NFL Week" in fd.columns) else None)
+        if split_col is not None:
+            completed = set(pd.to_numeric(fd[split_col], errors="coerce").dropna().astype(int))
+            sim = sim[~pd.to_numeric(sim[split_col], errors="coerce").isin(completed)]
         frames.append(sim)
         print(f"  projection: {os.path.basename(sim_path)} ({len(sim)} future-week rows kept)")
 
@@ -69,10 +100,13 @@ def build(data_dir=".", year=2026):
         raise SystemExit(f"No final_data or sim file found for {year}; nothing to build.")
 
     combined = pd.concat(frames, ignore_index=True, sort=False)  # actuals first -> win de-dup
-    keys = [k for k in KEYS if k in combined.columns]
-    if keys:
-        combined = combined.drop_duplicates(subset=keys, keep="first")
-    sortcol = "NFL Week" if "NFL Week" in combined.columns else ("Week_x" if "Week_x" in combined.columns else None)
+    # De-dup on the Circa week + matchup so a game can't appear twice; Week_x (not
+    # NFL Week) because at a holiday the same NFL Week spans two Circa weeks.
+    dedup_keys = [k for k in ["Week_x", "Home Team", "Away Team"] if k in combined.columns] \
+        or [k for k in KEYS if k in combined.columns]
+    if dedup_keys:
+        combined = combined.drop_duplicates(subset=dedup_keys, keep="first")
+    sortcol = "Week_x" if "Week_x" in combined.columns else ("NFL Week" if "NFL Week" in combined.columns else None)
     if sortcol:
         combined = combined.sort_values(
             by=sortcol, key=lambda s: pd.to_numeric(s, errors="coerce"), kind="stable"
@@ -86,7 +120,9 @@ def build(data_dir=".", year=2026):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--year", type=int, default=int(os.environ.get("LIVE_SCHEDULE_YEAR", 2026)))
+    _env_year = os.environ.get("LIVE_SCHEDULE_YEAR")
+    ap.add_argument("--year", type=int, default=(int(_env_year) if _env_year else None),
+                    help="Season year; auto-detected from the data files when omitted.")
     ap.add_argument("--data-dir", default=os.environ.get("DATA_DIR", "."))
     a = ap.parse_args()
     build(a.data_dir, a.year)
