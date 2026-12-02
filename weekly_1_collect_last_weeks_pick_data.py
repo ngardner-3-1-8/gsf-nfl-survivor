@@ -3265,39 +3265,53 @@ def loop_through_historical_final_data(date_str):
         actual_data.to_csv(weekly_output, index=False)
         print(f"   ✅ Saved weekly file → {weekly_output}")
 
-# ── 7. Append to the season-long Final Data file (idempotent) ──────────
+# ── 7. Rebuild the season-long Final Data file from the per-week files ──
+        # Rebuild from scratch each run by concatenating every standalone
+        # Week_*_{year}_Final_Data.csv (weeks 1..last_played_week), instead of
+        # appending this week onto the most recent prior cumulative. The old
+        # incremental approach could not heal a mixed-schema base: for a
+        # transition season like 2020 — whose early weeks predate the NFL Week /
+        # holiday-config schema — a stale prior cumulative stayed stale, and the
+        # high-week cumulative files the API actually reads were never
+        # regenerated. A from-scratch concat always reflects the current
+        # per-week files, so re-running a backfill now fully repairs the
+        # cumulative. (The current week's standalone file was just written in
+        # step 6 above, so it is included below.)
         season_dir = f"nfl-power-ratings/final_data/{target_year}_final_data"
         season_file = f"{season_dir}/Season_{target_year}_Through_Week_{last_played_week}_Final_Data.csv"
 
-        # Look for the most recent prior season file to build on top of
-        prior_season_df = None
-        if last_played_week > 1:
-            # Search backwards for the most recent existing season file
-            for prev_week in range(last_played_week - 1, 0, -1):
-                candidate = f"{season_dir}/Season_{target_year}_Through_Week_{prev_week}_Final_Data.csv"
-                if os.path.exists(candidate):
-                    prior_season_df = pd.read_csv(candidate)
-                    print(f"   📂 Found prior season file: Week {prev_week} ({len(prior_season_df)} rows)")
-                    break
+        week_frames, weeks_found = [], []
+        for wk in range(1, last_played_week + 1):
+            wf = f"{season_dir}/Week_{wk}_{target_year}_Final_Data.csv"
+            if os.path.exists(wf):
+                try:
+                    week_frames.append(pd.read_csv(wf))
+                    weeks_found.append(wk)
+                except Exception as e:
+                    print(f"   ⚠️  could not read {os.path.basename(wf)}: {e!r}")
 
-        if prior_season_df is not None:
-            # Remove any existing rows for this week so re-runs are safe
-            prior_season_df = prior_season_df[prior_season_df["Week_Final"] != last_played_week]
-            season_df = pd.concat([prior_season_df, actual_data], ignore_index=True)
-            sort_col = week_col if week_col in season_df.columns else "Week_Final"
-            season_df = season_df.sort_values(sort_col).reset_index(drop=True)
-            print(f"   📎 Appended week {last_played_week} to season ({len(prior_season_df)} prior rows + {len(actual_data)} new)")
+        if week_frames:
+            season_df = pd.concat(week_frames, ignore_index=True, sort=False)
+            # Defensive de-dup on the game identity within a (Circa) week.
+            dedup = [c for c in ["Week_Final", "Home Team", "Away Team"] if c in season_df.columns]
+            if dedup:
+                season_df = season_df.drop_duplicates(subset=dedup, keep="last")
+            sort_col = week_col if week_col in season_df.columns else (
+                "Week_Final" if "Week_Final" in season_df.columns else None)
+            if sort_col:
+                season_df = season_df.sort_values(sort_col, kind="stable").reset_index(drop=True)
+            print(f"   🧱 Rebuilt season from {len(week_frames)} weekly files "
+                  f"(weeks {weeks_found[0]}..{weeks_found[-1]})")
         else:
             season_df = actual_data.copy()
-            print(
-                f"   📄 {'Week 1 — creating' if last_played_week == 1 else 'No prior file found — creating'} "
-                f"new season file"
-            )
+            print("   📄 No weekly files on disk — creating season file from this week only")
 
         season_df.to_csv(season_file, index=False)
+        wk_disp = (sorted(season_df["Week_Final"].dropna().unique().tolist())
+                   if "Week_Final" in season_df.columns else "n/a")
         print(
             f"   ✅ Saved season file → {season_file} "
-            f"({len(season_df)} total rows, weeks: {sorted(season_df['Week_Final'].unique().tolist())})"
+            f"({len(season_df)} total rows, weeks: {wk_disp})"
         )
 
     create_actual_historical_data(last_played_week, nfl_last_played_week, starting_week, target_year, current_year)
