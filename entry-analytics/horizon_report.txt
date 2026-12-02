@@ -27,18 +27,18 @@ MAE in pick-% points (lower better); Spearman in [-1,1] (higher better).
 ##########################################################################
 
   Predicted:
-    horizons 0–18 (1019 week-observations)
+    horizons 0–18 (1133 week-observations)
     MAE @ horizon 0 : 0.025 pts
-    decay slope     : +0.0012 pts per week of horizon  (R=0.78)
-    skill horizon   : 17 weeks (Spearman>= 0.5)
-    skill half-life : 34.96 weeks
+    decay slope     : +0.0012 pts per week of horizon  (R=0.79)
+    skill horizon   : 16 weeks (Spearman>= 0.5)
+    skill half-life : 23.02 weeks
 
   Top Down:
-    horizons 0–18 (1019 week-observations)
-    MAE @ horizon 0 : 0.024 pts
-    decay slope     : +0.0013 pts per week of horizon  (R=0.79)
-    skill horizon   : 17 weeks (Spearman>= 0.5)
-    skill half-life : 32.5 weeks
+    horizons 0–18 (1133 week-observations)
+    MAE @ horizon 0 : 0.023 pts
+    decay slope     : +0.0012 pts per week of horizon  (R=0.80)
+    skill horizon   : 15 weeks (Spearman>= 0.5)
+    skill half-life : 21.88 weeks
 
   Archetype:
     horizons 0–17 (711 week-observations)
