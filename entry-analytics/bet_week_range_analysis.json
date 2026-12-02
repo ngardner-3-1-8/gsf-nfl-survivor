@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-01T17:45:24+00:00",
+  "generated_at": "2026-12-02T07:50:40+00:00",
   "seasons_used": [
     2020,
     2021,
@@ -14,85 +14,85 @@
   "min_week_n": 25,
   "by_bet_type": {
     "GSF Spread": {
-      "baseline_win_pct": 46.7,
-      "n": 1588,
+      "baseline_win_pct": 49.5,
+      "n": 1597,
       "weeks": [
         {
           "week": 1,
-          "win_pct": 50.0,
+          "win_pct": 56.4,
           "n": 110,
           "class": "average"
         },
         {
           "week": 2,
-          "win_pct": 51.4,
-          "n": 111,
+          "win_pct": 55.6,
+          "n": 108,
           "class": "average"
         },
         {
           "week": 3,
-          "win_pct": 44.5,
-          "n": 110,
+          "win_pct": 43.5,
+          "n": 108,
           "class": "average"
         },
         {
           "week": 4,
-          "win_pct": 45.5,
-          "n": 110,
+          "win_pct": 40.6,
+          "n": 106,
           "class": "average"
         },
         {
           "week": 5,
-          "win_pct": 43.6,
-          "n": 101,
+          "win_pct": 57.8,
+          "n": 102,
           "class": "average"
         },
         {
           "week": 6,
-          "win_pct": 51.0,
-          "n": 98,
+          "win_pct": 48.0,
+          "n": 100,
           "class": "average"
         },
         {
           "week": 7,
-          "win_pct": 49.0,
-          "n": 96,
+          "win_pct": 54.6,
+          "n": 97,
           "class": "average"
         },
         {
           "week": 8,
-          "win_pct": 48.5,
-          "n": 101,
-          "class": "average"
-        },
-        {
-          "week": 9,
-          "win_pct": 46.9,
+          "win_pct": 52.0,
           "n": 98,
           "class": "average"
         },
         {
-          "week": 10,
-          "win_pct": 52.6,
+          "week": 9,
+          "win_pct": 51.6,
           "n": 95,
           "class": "average"
         },
         {
-          "week": 11,
-          "win_pct": 38.5,
+          "week": 10,
+          "win_pct": 53.1,
           "n": 96,
           "class": "average"
         },
         {
+          "week": 11,
+          "win_pct": 48.5,
+          "n": 97,
+          "class": "average"
+        },
+        {
           "week": 12,
-          "win_pct": 53.8,
-          "n": 26,
+          "win_pct": 55.6,
+          "n": 36,
           "class": "average"
         },
         {
           "week": 13,
-          "win_pct": 45.2,
-          "n": 62,
+          "win_pct": 50.0,
+          "n": 70,
           "class": "average"
         },
         {
@@ -131,8 +131,8 @@
           "start": 1,
           "end": 16,
           "class": "average",
-          "win_pct": 47.4,
-          "n": 1474,
+          "win_pct": 50.4,
+          "n": 1483,
           "label": "Weeks 1\u201316"
         },
         {
@@ -148,8 +148,8 @@
         "start": 1,
         "end": 16,
         "class": "average",
-        "win_pct": 47.4,
-        "n": 1474,
+        "win_pct": 50.4,
+        "n": 1483,
         "label": "Weeks 1\u201316"
       },
       "worst_range": {
@@ -163,104 +163,104 @@
       "category": "Spread"
     },
     "MP Spread": {
-      "baseline_win_pct": 31.7,
-      "n": 1588,
+      "baseline_win_pct": 44.0,
+      "n": 1597,
       "weeks": [
         {
           "week": 1,
-          "win_pct": 31.8,
+          "win_pct": 54.5,
           "n": 110,
-          "class": "average"
+          "class": "strong"
         },
         {
           "week": 2,
-          "win_pct": 31.5,
-          "n": 111,
-          "class": "average"
+          "win_pct": 51.9,
+          "n": 108,
+          "class": "strong"
         },
         {
           "week": 3,
-          "win_pct": 33.6,
-          "n": 110,
-          "class": "average"
+          "win_pct": 46.3,
+          "n": 108,
+          "class": "strong"
         },
         {
           "week": 4,
-          "win_pct": 39.1,
-          "n": 110,
-          "class": "average"
+          "win_pct": 52.8,
+          "n": 106,
+          "class": "strong"
         },
         {
           "week": 5,
-          "win_pct": 33.7,
-          "n": 101,
-          "class": "average"
+          "win_pct": 50.0,
+          "n": 102,
+          "class": "strong"
         },
         {
           "week": 6,
-          "win_pct": 30.6,
-          "n": 98,
+          "win_pct": 44.0,
+          "n": 100,
           "class": "average"
         },
         {
           "week": 7,
-          "win_pct": 33.3,
-          "n": 96,
+          "win_pct": 49.5,
+          "n": 97,
           "class": "average"
         },
         {
           "week": 8,
-          "win_pct": 32.7,
-          "n": 101,
-          "class": "average"
+          "win_pct": 50.0,
+          "n": 98,
+          "class": "strong"
         },
         {
           "week": 9,
-          "win_pct": 31.6,
-          "n": 98,
-          "class": "average"
+          "win_pct": 51.6,
+          "n": 95,
+          "class": "strong"
         },
         {
           "week": 10,
-          "win_pct": 43.2,
-          "n": 95,
-          "class": "average"
+          "win_pct": 63.5,
+          "n": 96,
+          "class": "strong"
         },
         {
           "week": 11,
-          "win_pct": 30.2,
-          "n": 96,
-          "class": "average"
+          "win_pct": 47.4,
+          "n": 97,
+          "class": "strong"
         },
         {
           "week": 12,
-          "win_pct": 30.8,
-          "n": 26,
+          "win_pct": 36.1,
+          "n": 36,
           "class": "average"
         },
         {
           "week": 13,
-          "win_pct": 30.6,
-          "n": 62,
-          "class": "average"
+          "win_pct": 31.4,
+          "n": 70,
+          "class": "weak"
         },
         {
           "week": 14,
           "win_pct": 26.2,
           "n": 80,
-          "class": "average"
+          "class": "weak"
         },
         {
           "week": 15,
           "win_pct": 28.2,
           "n": 85,
-          "class": "average"
+          "class": "weak"
         },
         {
           "week": 16,
           "win_pct": 26.3,
           "n": 95,
-          "class": "average"
+          "class": "weak"
         },
         {
           "week": 17,
@@ -278,424 +278,480 @@
       "ranges": [
         {
           "start": 1,
-          "end": 16,
-          "class": "average",
-          "win_pct": 32.4,
-          "n": 1474,
-          "label": "Weeks 1\u201316"
+          "end": 5,
+          "class": "strong",
+          "win_pct": 51.1,
+          "n": 534,
+          "label": "Weeks 1\u20135"
         },
         {
-          "start": 17,
+          "start": 6,
+          "end": 7,
+          "class": "average",
+          "win_pct": 46.7,
+          "n": 197,
+          "label": "Weeks 6\u20137"
+        },
+        {
+          "start": 8,
+          "end": 11,
+          "class": "strong",
+          "win_pct": 53.1,
+          "n": 386,
+          "label": "Weeks 8\u201311"
+        },
+        {
+          "start": 12,
+          "end": 12,
+          "class": "average",
+          "win_pct": 36.1,
+          "n": 36,
+          "label": "Week 12"
+        },
+        {
+          "start": 13,
           "end": 18,
           "class": "weak",
-          "win_pct": 23.7,
-          "n": 114,
-          "label": "Weeks 17\u201318"
+          "win_pct": 26.8,
+          "n": 444,
+          "label": "Weeks 13\u201318"
         }
       ],
       "best_range": {
-        "start": 1,
-        "end": 16,
-        "class": "average",
-        "win_pct": 32.4,
-        "n": 1474,
-        "label": "Weeks 1\u201316"
+        "start": 8,
+        "end": 11,
+        "class": "strong",
+        "win_pct": 53.1,
+        "n": 386,
+        "label": "Weeks 8\u201311"
       },
       "worst_range": {
-        "start": 17,
+        "start": 13,
         "end": 18,
         "class": "weak",
-        "win_pct": 23.7,
-        "n": 114,
-        "label": "Weeks 17\u201318"
+        "win_pct": 26.8,
+        "n": 444,
+        "label": "Weeks 13\u201318"
       },
       "category": "Spread"
     },
     "Sim Spread": {
-      "baseline_win_pct": 52.0,
-      "n": 1588,
+      "baseline_win_pct": 54.7,
+      "n": 1597,
       "weeks": [
         {
           "week": 1,
-          "win_pct": 51.8,
+          "win_pct": 60.0,
           "n": 110,
           "class": "average"
         },
         {
           "week": 2,
-          "win_pct": 53.2,
-          "n": 111,
+          "win_pct": 63.0,
+          "n": 108,
           "class": "average"
         },
         {
           "week": 3,
-          "win_pct": 53.6,
-          "n": 110,
+          "win_pct": 55.6,
+          "n": 108,
           "class": "average"
         },
         {
           "week": 4,
-          "win_pct": 57.3,
-          "n": 110,
-          "class": "average"
+          "win_pct": 60.4,
+          "n": 106,
+          "class": "strong"
         },
         {
           "week": 5,
-          "win_pct": 56.4,
-          "n": 101,
-          "class": "average"
+          "win_pct": 67.6,
+          "n": 102,
+          "class": "strong"
         },
         {
           "week": 6,
-          "win_pct": 59.2,
-          "n": 98,
+          "win_pct": 54.0,
+          "n": 100,
           "class": "average"
         },
         {
           "week": 7,
-          "win_pct": 46.9,
-          "n": 96,
+          "win_pct": 52.6,
+          "n": 97,
           "class": "average"
         },
         {
           "week": 8,
-          "win_pct": 43.6,
-          "n": 101,
+          "win_pct": 48.0,
+          "n": 98,
           "class": "average"
         },
         {
           "week": 9,
-          "win_pct": 53.1,
-          "n": 98,
+          "win_pct": 58.9,
+          "n": 95,
           "class": "average"
         },
         {
           "week": 10,
-          "win_pct": 55.8,
-          "n": 95,
+          "win_pct": 55.2,
+          "n": 96,
           "class": "average"
         },
         {
           "week": 11,
-          "win_pct": 58.3,
-          "n": 96,
-          "class": "average"
-        },
-        {
-          "week": 12,
-          "win_pct": 61.5,
-          "n": 26,
-          "class": "average"
-        },
-        {
-          "week": 13,
-          "win_pct": 51.6,
-          "n": 62,
-          "class": "average"
-        },
-        {
-          "week": 14,
-          "win_pct": 48.8,
-          "n": 80,
-          "class": "average"
-        },
-        {
-          "week": 15,
-          "win_pct": 45.9,
-          "n": 85,
-          "class": "average"
-        },
-        {
-          "week": 16,
-          "win_pct": 49.5,
-          "n": 95,
-          "class": "weak"
-        },
-        {
-          "week": 17,
-          "win_pct": 43.8,
-          "n": 64,
-          "class": "weak"
-        },
-        {
-          "week": 18,
-          "win_pct": 42.0,
-          "n": 50,
-          "class": "weak"
-        }
-      ],
-      "ranges": [
-        {
-          "start": 1,
-          "end": 15,
-          "class": "average",
-          "win_pct": 52.9,
-          "n": 1379,
-          "label": "Weeks 1\u201315"
-        },
-        {
-          "start": 16,
-          "end": 18,
-          "class": "weak",
-          "win_pct": 45.9,
-          "n": 209,
-          "label": "Weeks 16\u201318"
-        }
-      ],
-      "best_range": {
-        "start": 1,
-        "end": 15,
-        "class": "average",
-        "win_pct": 52.9,
-        "n": 1379,
-        "label": "Weeks 1\u201315"
-      },
-      "worst_range": {
-        "start": 16,
-        "end": 18,
-        "class": "weak",
-        "win_pct": 45.9,
-        "n": 209,
-        "label": "Weeks 16\u201318"
-      },
-      "category": "Spread"
-    },
-    "Sim Spread (Kelly)": {
-      "baseline_win_pct": 52.0,
-      "n": 1588,
-      "weeks": [
-        {
-          "week": 1,
-          "win_pct": 51.8,
-          "n": 110,
-          "class": "average"
-        },
-        {
-          "week": 2,
-          "win_pct": 53.2,
-          "n": 111,
-          "class": "average"
-        },
-        {
-          "week": 3,
-          "win_pct": 53.6,
-          "n": 110,
-          "class": "average"
-        },
-        {
-          "week": 4,
-          "win_pct": 57.3,
-          "n": 110,
-          "class": "average"
-        },
-        {
-          "week": 5,
-          "win_pct": 56.4,
-          "n": 101,
-          "class": "average"
-        },
-        {
-          "week": 6,
-          "win_pct": 59.2,
-          "n": 98,
-          "class": "average"
-        },
-        {
-          "week": 7,
-          "win_pct": 46.9,
-          "n": 96,
-          "class": "average"
-        },
-        {
-          "week": 8,
-          "win_pct": 43.6,
-          "n": 101,
-          "class": "average"
-        },
-        {
-          "week": 9,
-          "win_pct": 53.1,
-          "n": 98,
-          "class": "average"
-        },
-        {
-          "week": 10,
-          "win_pct": 55.8,
-          "n": 95,
-          "class": "average"
-        },
-        {
-          "week": 11,
-          "win_pct": 58.3,
-          "n": 96,
-          "class": "average"
-        },
-        {
-          "week": 12,
-          "win_pct": 61.5,
-          "n": 26,
-          "class": "average"
-        },
-        {
-          "week": 13,
-          "win_pct": 51.6,
-          "n": 62,
-          "class": "average"
-        },
-        {
-          "week": 14,
-          "win_pct": 48.8,
-          "n": 80,
-          "class": "average"
-        },
-        {
-          "week": 15,
-          "win_pct": 45.9,
-          "n": 85,
-          "class": "average"
-        },
-        {
-          "week": 16,
-          "win_pct": 49.5,
-          "n": 95,
-          "class": "weak"
-        },
-        {
-          "week": 17,
-          "win_pct": 43.8,
-          "n": 64,
-          "class": "weak"
-        },
-        {
-          "week": 18,
-          "win_pct": 42.0,
-          "n": 50,
-          "class": "weak"
-        }
-      ],
-      "ranges": [
-        {
-          "start": 1,
-          "end": 15,
-          "class": "average",
-          "win_pct": 52.9,
-          "n": 1379,
-          "label": "Weeks 1\u201315"
-        },
-        {
-          "start": 16,
-          "end": 18,
-          "class": "weak",
-          "win_pct": 45.9,
-          "n": 209,
-          "label": "Weeks 16\u201318"
-        }
-      ],
-      "best_range": {
-        "start": 1,
-        "end": 15,
-        "class": "average",
-        "win_pct": 52.9,
-        "n": 1379,
-        "label": "Weeks 1\u201315"
-      },
-      "worst_range": {
-        "start": 16,
-        "end": 18,
-        "class": "weak",
-        "win_pct": 45.9,
-        "n": 209,
-        "label": "Weeks 16\u201318"
-      },
-      "category": "Spread"
-    },
-    "Consensus Spread": {
-      "baseline_win_pct": 41.4,
-      "n": 1588,
-      "weeks": [
-        {
-          "week": 1,
-          "win_pct": 41.8,
-          "n": 110,
-          "class": "average"
-        },
-        {
-          "week": 2,
-          "win_pct": 44.1,
-          "n": 111,
-          "class": "average"
-        },
-        {
-          "week": 3,
-          "win_pct": 45.5,
-          "n": 110,
-          "class": "average"
-        },
-        {
-          "week": 4,
-          "win_pct": 41.8,
-          "n": 110,
-          "class": "average"
-        },
-        {
-          "week": 5,
-          "win_pct": 47.5,
-          "n": 101,
-          "class": "average"
-        },
-        {
-          "week": 6,
-          "win_pct": 43.9,
-          "n": 98,
-          "class": "average"
-        },
-        {
-          "week": 7,
-          "win_pct": 41.7,
-          "n": 96,
-          "class": "average"
-        },
-        {
-          "week": 8,
-          "win_pct": 35.6,
-          "n": 101,
-          "class": "average"
-        },
-        {
-          "week": 9,
-          "win_pct": 43.9,
-          "n": 98,
-          "class": "average"
-        },
-        {
-          "week": 10,
-          "win_pct": 47.4,
-          "n": 95,
-          "class": "average"
-        },
-        {
-          "week": 11,
-          "win_pct": 41.7,
-          "n": 96,
+          "win_pct": 59.8,
+          "n": 97,
           "class": "average"
         },
         {
           "week": 12,
           "win_pct": 50.0,
-          "n": 26,
+          "n": 36,
           "class": "average"
         },
         {
           "week": 13,
-          "win_pct": 48.4,
-          "n": 62,
+          "win_pct": 50.0,
+          "n": 70,
+          "class": "weak"
+        },
+        {
+          "week": 14,
+          "win_pct": 48.8,
+          "n": 80,
+          "class": "weak"
+        },
+        {
+          "week": 15,
+          "win_pct": 45.9,
+          "n": 85,
+          "class": "weak"
+        },
+        {
+          "week": 16,
+          "win_pct": 49.5,
+          "n": 95,
+          "class": "weak"
+        },
+        {
+          "week": 17,
+          "win_pct": 43.8,
+          "n": 64,
+          "class": "weak"
+        },
+        {
+          "week": 18,
+          "win_pct": 42.0,
+          "n": 50,
+          "class": "weak"
+        }
+      ],
+      "ranges": [
+        {
+          "start": 1,
+          "end": 3,
+          "class": "average",
+          "win_pct": 59.5,
+          "n": 326,
+          "label": "Weeks 1\u20133"
+        },
+        {
+          "start": 4,
+          "end": 5,
+          "class": "strong",
+          "win_pct": 63.9,
+          "n": 208,
+          "label": "Weeks 4\u20135"
+        },
+        {
+          "start": 6,
+          "end": 12,
+          "class": "average",
+          "win_pct": 54.4,
+          "n": 619,
+          "label": "Weeks 6\u201312"
+        },
+        {
+          "start": 13,
+          "end": 18,
+          "class": "weak",
+          "win_pct": 47.1,
+          "n": 444,
+          "label": "Weeks 13\u201318"
+        }
+      ],
+      "best_range": {
+        "start": 4,
+        "end": 5,
+        "class": "strong",
+        "win_pct": 63.9,
+        "n": 208,
+        "label": "Weeks 4\u20135"
+      },
+      "worst_range": {
+        "start": 13,
+        "end": 18,
+        "class": "weak",
+        "win_pct": 47.1,
+        "n": 444,
+        "label": "Weeks 13\u201318"
+      },
+      "category": "Spread"
+    },
+    "Sim Spread (Kelly)": {
+      "baseline_win_pct": 54.7,
+      "n": 1597,
+      "weeks": [
+        {
+          "week": 1,
+          "win_pct": 60.0,
+          "n": 110,
           "class": "average"
+        },
+        {
+          "week": 2,
+          "win_pct": 63.0,
+          "n": 108,
+          "class": "average"
+        },
+        {
+          "week": 3,
+          "win_pct": 55.6,
+          "n": 108,
+          "class": "average"
+        },
+        {
+          "week": 4,
+          "win_pct": 60.4,
+          "n": 106,
+          "class": "strong"
+        },
+        {
+          "week": 5,
+          "win_pct": 67.6,
+          "n": 102,
+          "class": "strong"
+        },
+        {
+          "week": 6,
+          "win_pct": 54.0,
+          "n": 100,
+          "class": "average"
+        },
+        {
+          "week": 7,
+          "win_pct": 52.6,
+          "n": 97,
+          "class": "average"
+        },
+        {
+          "week": 8,
+          "win_pct": 48.0,
+          "n": 98,
+          "class": "average"
+        },
+        {
+          "week": 9,
+          "win_pct": 58.9,
+          "n": 95,
+          "class": "average"
+        },
+        {
+          "week": 10,
+          "win_pct": 55.2,
+          "n": 96,
+          "class": "average"
+        },
+        {
+          "week": 11,
+          "win_pct": 59.8,
+          "n": 97,
+          "class": "average"
+        },
+        {
+          "week": 12,
+          "win_pct": 50.0,
+          "n": 36,
+          "class": "average"
+        },
+        {
+          "week": 13,
+          "win_pct": 50.0,
+          "n": 70,
+          "class": "weak"
+        },
+        {
+          "week": 14,
+          "win_pct": 48.8,
+          "n": 80,
+          "class": "weak"
+        },
+        {
+          "week": 15,
+          "win_pct": 45.9,
+          "n": 85,
+          "class": "weak"
+        },
+        {
+          "week": 16,
+          "win_pct": 49.5,
+          "n": 95,
+          "class": "weak"
+        },
+        {
+          "week": 17,
+          "win_pct": 43.8,
+          "n": 64,
+          "class": "weak"
+        },
+        {
+          "week": 18,
+          "win_pct": 42.0,
+          "n": 50,
+          "class": "weak"
+        }
+      ],
+      "ranges": [
+        {
+          "start": 1,
+          "end": 3,
+          "class": "average",
+          "win_pct": 59.5,
+          "n": 326,
+          "label": "Weeks 1\u20133"
+        },
+        {
+          "start": 4,
+          "end": 5,
+          "class": "strong",
+          "win_pct": 63.9,
+          "n": 208,
+          "label": "Weeks 4\u20135"
+        },
+        {
+          "start": 6,
+          "end": 12,
+          "class": "average",
+          "win_pct": 54.4,
+          "n": 619,
+          "label": "Weeks 6\u201312"
+        },
+        {
+          "start": 13,
+          "end": 18,
+          "class": "weak",
+          "win_pct": 47.1,
+          "n": 444,
+          "label": "Weeks 13\u201318"
+        }
+      ],
+      "best_range": {
+        "start": 4,
+        "end": 5,
+        "class": "strong",
+        "win_pct": 63.9,
+        "n": 208,
+        "label": "Weeks 4\u20135"
+      },
+      "worst_range": {
+        "start": 13,
+        "end": 18,
+        "class": "weak",
+        "win_pct": 47.1,
+        "n": 444,
+        "label": "Weeks 13\u201318"
+      },
+      "category": "Spread"
+    },
+    "Consensus Spread": {
+      "baseline_win_pct": 48.3,
+      "n": 1597,
+      "weeks": [
+        {
+          "week": 1,
+          "win_pct": 57.3,
+          "n": 110,
+          "class": "strong"
+        },
+        {
+          "week": 2,
+          "win_pct": 59.3,
+          "n": 108,
+          "class": "strong"
+        },
+        {
+          "week": 3,
+          "win_pct": 50.0,
+          "n": 108,
+          "class": "average"
+        },
+        {
+          "week": 4,
+          "win_pct": 45.3,
+          "n": 106,
+          "class": "average"
+        },
+        {
+          "week": 5,
+          "win_pct": 58.8,
+          "n": 102,
+          "class": "average"
+        },
+        {
+          "week": 6,
+          "win_pct": 47.0,
+          "n": 100,
+          "class": "average"
+        },
+        {
+          "week": 7,
+          "win_pct": 51.5,
+          "n": 97,
+          "class": "average"
+        },
+        {
+          "week": 8,
+          "win_pct": 48.0,
+          "n": 98,
+          "class": "average"
+        },
+        {
+          "week": 9,
+          "win_pct": 60.0,
+          "n": 95,
+          "class": "strong"
+        },
+        {
+          "week": 10,
+          "win_pct": 53.1,
+          "n": 96,
+          "class": "strong"
+        },
+        {
+          "week": 11,
+          "win_pct": 50.5,
+          "n": 97,
+          "class": "average"
+        },
+        {
+          "week": 12,
+          "win_pct": 50.0,
+          "n": 36,
+          "class": "average"
+        },
+        {
+          "week": 13,
+          "win_pct": 48.6,
+          "n": 70,
+          "class": "weak"
         },
         {
           "week": 14,
           "win_pct": 30.0,
           "n": 80,
-          "class": "average"
+          "class": "weak"
         },
         {
           "week": 15,
@@ -725,36 +781,60 @@
       "ranges": [
         {
           "start": 1,
-          "end": 14,
-          "class": "average",
-          "win_pct": 42.7,
-          "n": 1294,
-          "label": "Weeks 1\u201314"
+          "end": 2,
+          "class": "strong",
+          "win_pct": 58.3,
+          "n": 218,
+          "label": "Weeks 1\u20132"
         },
         {
-          "start": 15,
+          "start": 3,
+          "end": 8,
+          "class": "average",
+          "win_pct": 50.1,
+          "n": 611,
+          "label": "Weeks 3\u20138"
+        },
+        {
+          "start": 9,
+          "end": 10,
+          "class": "strong",
+          "win_pct": 56.5,
+          "n": 191,
+          "label": "Weeks 9\u201310"
+        },
+        {
+          "start": 11,
+          "end": 12,
+          "class": "average",
+          "win_pct": 50.4,
+          "n": 133,
+          "label": "Weeks 11\u201312"
+        },
+        {
+          "start": 13,
           "end": 18,
           "class": "weak",
-          "win_pct": 35.7,
-          "n": 294,
-          "label": "Weeks 15\u201318"
+          "win_pct": 36.7,
+          "n": 444,
+          "label": "Weeks 13\u201318"
         }
       ],
       "best_range": {
         "start": 1,
-        "end": 14,
-        "class": "average",
-        "win_pct": 42.7,
-        "n": 1294,
-        "label": "Weeks 1\u201314"
+        "end": 2,
+        "class": "strong",
+        "win_pct": 58.3,
+        "n": 218,
+        "label": "Weeks 1\u20132"
       },
       "worst_range": {
-        "start": 15,
+        "start": 13,
         "end": 18,
         "class": "weak",
-        "win_pct": 35.7,
-        "n": 294,
-        "label": "Weeks 15\u201318"
+        "win_pct": 36.7,
+        "n": 444,
+        "label": "Weeks 13\u201318"
       },
       "category": "Spread"
     },
