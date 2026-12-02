@@ -565,6 +565,7 @@ export default function BetHistoryView() {
   const [activeYear, setActiveYear] = useState('total')
   const [view, setView] = useState('by_tier') // 'by_tier' | 'by_bet_type'
   const [edgePerf, setEdgePerf] = useState(null)
+  const [detail, setDetail] = useState(null)
 
   useEffect(() => {
     fetchBettingHistory()
@@ -577,7 +578,31 @@ export default function BetHistoryView() {
       .finally(() => setLoading(false))
     // Agreement combos come from the weekly edge-performance analysis; best-effort.
     fetchBetEdgePerformance().then(setEdgePerf).catch(() => setEdgePerf(null))
+    // Row-level bets power the Kelly headline tiles (the summary has no Kelly
+    // wagered, which a correct Kelly ROI needs); best-effort.
+    fetchBettingHistoryDetail().then(d => setDetail(d.bets || [])).catch(() => setDetail([]))
   }, [])
+
+  // Kelly performance for the headline tiles, from the actual Kelly stakes.
+  const kellyStats = useMemo(() => {
+    if (!detail) return null
+    let w = 0, l = 0, p = 0, wager = 0, pl = 0
+    for (const r of detail) {
+      if (activeYear !== 'total' && String(r.year) !== String(activeYear)) continue
+      if (r.kelly_pl == null) continue   // only settled Kelly (MC) bets carry this
+      if (r.result === 'Win') w++
+      else if (r.result === 'Loss') l++
+      else if (r.result === 'Push') p++
+      pl += Number(r.kelly_pl) || 0
+      if (r.result === 'Win' || r.result === 'Loss') wager += Number(r.kelly_wager) || 0
+    }
+    const settled = w + l
+    return {
+      w, l, p, settled,
+      winPct: settled ? (w / settled) * 100 : null,
+      pl, wager, roi: wager > 0 ? (pl / wager) * 100 : null,
+    }
+  }, [detail, activeYear])
 
   if (loading) return (
     <div className="flex items-center justify-center h-64 gap-3">
@@ -684,6 +709,32 @@ export default function BetHistoryView() {
         <AllBetsView activeYear={activeYear} />
       ) : (
         <>
+          {kellyStats && (
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="bg-gray-900 border border-gray-800 rounded-2xl p-4">
+                <p className="text-[11px] text-gray-500 uppercase tracking-wide">Kelly Record (W-L-P)</p>
+                <p className="text-white font-semibold text-lg mt-1">
+                  {kellyStats.w}-{kellyStats.l}{kellyStats.p ? `-${kellyStats.p}` : ''}
+                </p>
+                <p className="text-xs text-gray-500 mt-0.5">
+                  {kellyStats.winPct == null ? '—' : `${kellyStats.winPct.toFixed(1)}% win`} · {kellyStats.settled} settled
+                </p>
+              </div>
+              <div className="bg-gray-900 border border-gray-800 rounded-2xl p-4">
+                <p className="text-[11px] text-gray-500 uppercase tracking-wide">Kelly ROI</p>
+                <p className={`font-semibold text-lg mt-1 ${plColor(kellyStats.roi)}`}>
+                  {kellyStats.roi == null ? '—' : `${kellyStats.roi >= 0 ? '+' : ''}${kellyStats.roi.toFixed(1)}%`}
+                </p>
+                <p className="text-xs text-gray-500 mt-0.5">P/L ÷ Kelly staked ({fmtPL(kellyStats.wager).replace('+', '')})</p>
+              </div>
+              <div className="bg-gray-900 border border-gray-800 rounded-2xl p-4">
+                <p className="text-[11px] text-gray-500 uppercase tracking-wide">Kelly Won / Lost</p>
+                <p className={`font-semibold text-lg mt-1 ${plColor(kellyStats.pl)}`}>{fmtPL(kellyStats.pl)}</p>
+                <p className="text-xs text-gray-500 mt-0.5">net Kelly P/L</p>
+              </div>
+            </div>
+          )}
+
           {!currentSummary ? (
             <div className="bg-gray-900 border border-gray-800 rounded-2xl flex items-center justify-center h-40">
               <p className="text-gray-500 text-sm">No data available for this period</p>
