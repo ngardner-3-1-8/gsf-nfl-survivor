@@ -223,8 +223,41 @@ function ByTierGrid({ summary }) {
     tierTotals[tier] = { pl, w, l }
   }
 
+  // Overall NON-Kelly (flat) performance across every bet type.
+  let fw = 0, fl = 0, fp = 0, fpl = 0
+  for (const d of Object.values(summary.by_bet_type || {})) {
+    if (d.is_kelly) continue
+    fw += d.wins || 0; fl += d.losses || 0; fp += d.pushes || 0; fpl += d.total_pl || 0
+  }
+  const fSettled = fw + fl
+  const fWinPct = fSettled ? (fw / fSettled) * 100 : null
+  const fRoi = fSettled ? (fpl / (fSettled * 110)) * 100 : null
+
   return (
     <div className="flex flex-col gap-4">
+      {/* Overall non-Kelly totals (flat units) */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="bg-gray-900 border border-gray-800 rounded-2xl p-4">
+          <p className="text-[11px] text-gray-500 uppercase tracking-wide">Record (W-L-P)</p>
+          <p className="text-white font-semibold text-lg mt-1">{fw}-{fl}{fp ? `-${fp}` : ''}</p>
+          <p className="text-xs text-gray-500 mt-0.5">
+            {fWinPct == null ? '—' : `${fWinPct.toFixed(1)}% win`} · {fSettled} settled · non-Kelly
+          </p>
+        </div>
+        <div className="bg-gray-900 border border-gray-800 rounded-2xl p-4">
+          <p className="text-[11px] text-gray-500 uppercase tracking-wide">ROI</p>
+          <p className={`font-semibold text-lg mt-1 ${plColor(fRoi)}`}>
+            {fRoi == null ? '—' : `${fRoi >= 0 ? '+' : ''}${fRoi.toFixed(1)}%`}
+          </p>
+          <p className="text-xs text-gray-500 mt-0.5">flat units · P/L ÷ risked</p>
+        </div>
+        <div className="bg-gray-900 border border-gray-800 rounded-2xl p-4">
+          <p className="text-[11px] text-gray-500 uppercase tracking-wide">Amount Won / Lost</p>
+          <p className={`font-semibold text-lg mt-1 ${plColor(fpl)}`}>{fmtPL(fpl)}</p>
+          <p className="text-xs text-gray-500 mt-0.5">net flat P/L</p>
+        </div>
+      </div>
+
       {/* Tier summary cards */}
       <div className="grid grid-cols-3 gap-3">
         {['S', 'A', 'B'].map(tier => {
@@ -391,7 +424,7 @@ function AllBetsView({ activeYear }) {
   // Aggregate performance for the current filter selection.
   const stats = useMemo(() => {
     let w = 0, l = 0, p = 0, wager = 0, pl = 0
-    let kWager = 0, kPl = 0, kN = 0
+    let kw = 0, kl = 0, kp = 0, kWager = 0, kPl = 0
     for (const r of filtered) {
       if (r.result === 'Win') w++
       else if (r.result === 'Loss') l++
@@ -400,18 +433,23 @@ function AllBetsView({ activeYear }) {
         wager += Number(r.wager) || 0
         pl += Number(r.pl) || 0
       }
-      if (r.kelly_pl != null && (r.result === 'Win' || r.result === 'Loss')) {  // Kelly, MC only
-        kWager += Number(r.kelly_wager) || 0
+      if (r.kelly_pl != null) {                                // settled Kelly (MC only)
+        if (r.result === 'Win') kw++
+        else if (r.result === 'Loss') kl++
+        else if (r.result === 'Push') kp++
         kPl += Number(r.kelly_pl) || 0
-        kN++
+        if (r.result === 'Win' || r.result === 'Loss') kWager += Number(r.kelly_wager) || 0
       }
     }
     const settled = w + l
+    const kSettled = kw + kl
     return {
       w, l, p, settled, wager, pl,
       winPct: settled > 0 ? (w / settled) * 100 : null,
       roi: wager > 0 ? (pl / wager) * 100 : null,
-      kWager, kPl, kN, kRoi: kWager > 0 ? (kPl / kWager) * 100 : null,
+      kw, kl, kp, kSettled, kWager, kPl,
+      kWinPct: kSettled > 0 ? (kw / kSettled) * 100 : null,
+      kRoi: kWager > 0 ? (kPl / kWager) * 100 : null,
     }
   }, [filtered])
 
@@ -508,14 +546,35 @@ function AllBetsView({ activeYear }) {
             {stats.roi == null ? '—' : fmtPct(stats.roi)}
           </p>
           <p className="text-xs text-gray-500 mt-0.5">P/L ÷ wagered</p>
-          {stats.kN > 0 && (
-            <p className="text-[11px] text-gray-500 mt-1 pt-1 border-t border-gray-800">
-              Kelly: <span className={plColor(stats.kPl)}>{fmtMoney(stats.kPl)}</span>
-              {' '}on {fmtMoney(stats.kWager)} ({stats.kRoi == null ? '—' : fmtPct(stats.kRoi)})
-            </p>
-          )}
         </div>
       </div>
+
+      {/* Kelly tiles — reflect the active filters (Kelly exists on MC bets only) */}
+      {(stats.kSettled > 0 || stats.kp > 0) && (
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="bg-gray-900 border border-gray-800 rounded-2xl p-4">
+            <p className="text-[11px] text-gray-500 uppercase tracking-wide">Kelly Record (W-L-P)</p>
+            <p className="text-white font-semibold text-lg mt-1">
+              {stats.kw}-{stats.kl}{stats.kp ? `-${stats.kp}` : ''}
+            </p>
+            <p className="text-xs text-gray-500 mt-0.5">
+              {stats.kWinPct == null ? '—' : `${fmtPct(stats.kWinPct)} win`} · {stats.kSettled} settled
+            </p>
+          </div>
+          <div className="bg-gray-900 border border-gray-800 rounded-2xl p-4">
+            <p className="text-[11px] text-gray-500 uppercase tracking-wide">Kelly ROI</p>
+            <p className={`font-semibold text-lg mt-1 ${plColor(stats.kRoi)}`}>
+              {stats.kRoi == null ? '—' : fmtPct(stats.kRoi)}
+            </p>
+            <p className="text-xs text-gray-500 mt-0.5">P/L ÷ Kelly staked ({fmtMoney(stats.kWager)})</p>
+          </div>
+          <div className="bg-gray-900 border border-gray-800 rounded-2xl p-4">
+            <p className="text-[11px] text-gray-500 uppercase tracking-wide">Kelly Won / Lost</p>
+            <p className={`font-semibold text-lg mt-1 ${plColor(stats.kPl)}`}>{fmtMoney(stats.kPl)}</p>
+            <p className="text-xs text-gray-500 mt-0.5">net Kelly P/L</p>
+          </div>
+        </div>
+      )}
 
       {/* Table */}
       <div className="bg-gray-900 border border-gray-800 rounded-2xl overflow-hidden">
