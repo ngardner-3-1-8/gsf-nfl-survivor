@@ -33,6 +33,19 @@ const COMBINED_AGREEMENT_KEY = {
   'Combined (MC+MP+GSF)': 'MC + MP + GSF',
 }
 
+// Model-combo filter -> the bet.model string(s) it matches. Single models are
+// the standalone cards; combos are the "Combined (...)" agreement cards.
+const MODEL_FILTERS = ['all', 'MC', 'GSF', 'MP', 'MC+GSF', 'MC+MP', 'GSF+MP', 'MC+MP+GSF']
+const MODEL_FILTER_MATCH = {
+  MC: ['Monte Carlo'],
+  GSF: ['GSF'],
+  MP: ['MP', 'Massey-Peabody'],
+  'MC+GSF': ['Combined (MC+GSF)'],
+  'MC+MP': ['Combined (MC+MP)'],
+  'GSF+MP': ['Combined (MP+GSF)'],
+  'MC+MP+GSF': ['Combined (MC+MP+GSF)'],
+}
+
 // Map a recommended-bet card to its betting-history label.
 function betHistoryLabel(bet) {
   if (bet.model === 'GSF' && bet.bet_type === 'Spread') return 'GSF Spread'
@@ -116,7 +129,7 @@ function DetailRow({ label, val }) {
 function BetDetails({ bet }) {
   const d = bet.details
   if (!d) return null
-  const pct = v => (v == null ? null : `${(v * 100).toFixed(1)}%`)
+  const pct = v => (v == null ? null : `${(v * 100).toFixed(2)}%`)
 
   return (
     <div className="mt-2 pt-2 border-t border-gray-800 grid grid-cols-2 gap-x-6 gap-y-1 text-xs">
@@ -169,14 +182,14 @@ function HitRateTile({ title, rec, byYearRec, years, roi }) {
       <div className="flex items-baseline justify-between gap-2">
         <span className="text-xs font-medium text-white leading-tight">{title}</span>
         <span className={`text-lg font-bold font-mono ${winPctColor(rec.win_pct)}`}>
-          {rec.win_pct != null ? `${rec.win_pct}%` : '—'}
+          {rec.win_pct != null ? `${Number(rec.win_pct).toFixed(2)}%` : '—'}
         </span>
       </div>
       <p className="text-xs text-gray-600 mt-0.5">
         {rec.wins}-{rec.losses}{rec.pushes ? `-${rec.pushes}P` : ''} · {settled} bets
         {roi != null && (
           <span className={roi >= 0 ? ' text-green-500/80' : ' text-red-500/80'}>
-            {' '}· {roi >= 0 ? '+' : ''}{roi}% ROI
+            {' '}· {roi >= 0 ? '+' : ''}{Number(roi).toFixed(2)}% ROI
           </span>
         )}
       </p>
@@ -244,7 +257,7 @@ function HitRateCards({ history, edgePerf }) {
             {comboKeys.map(k => {
               const lt = agr[k].lifetime
               const settled = (lt.wins || 0) + (lt.losses || 0)
-              const roi = settled ? Math.round(lt.units / (settled * 110) * 1000) / 10 : null
+              const roi = settled ? Math.round(lt.units / (settled * 110) * 10000) / 100 : null
               return (
                 <HitRateTile
                   key={k}
@@ -285,7 +298,7 @@ function WeekRangeSection({ weekRange }) {
             <div key={label} className="flex items-start gap-3 flex-wrap border-b border-gray-800/60 pb-2.5 last:border-0">
               <div className="w-44 shrink-0">
                 <p className="text-xs font-medium text-white">{BET_DISPLAY[label] || label}</p>
-                <p className="text-xs text-gray-600">baseline {d.baseline_win_pct}% · {d.n} bets</p>
+                <p className="text-xs text-gray-600">baseline {Number(d.baseline_win_pct).toFixed(2)}% · {d.n} bets</p>
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {d.ranges.map((r, i) => {
@@ -294,7 +307,7 @@ function WeekRangeSection({ weekRange }) {
                     <span key={i} className={`text-xs px-2 py-1 rounded-lg ${st.chip}`}
                       title={`${st.label} · ${r.n} bets`}>
                       <span className="font-medium">{r.label}</span>
-                      {r.win_pct != null && <span className="font-mono"> · {r.win_pct}%</span>}
+                      {r.win_pct != null && <span className="font-mono"> · {Number(r.win_pct).toFixed(2)}%</span>}
                     </span>
                   )
                 })}
@@ -319,7 +332,7 @@ function RecordCell({ rec }) {
   return (
     <div className="leading-tight">
       <span className={`font-mono font-medium ${winPctColor(rec.win_pct)}`}>
-        {rec.win_pct != null ? `${rec.win_pct}%` : '—'}
+        {rec.win_pct != null ? `${Number(rec.win_pct).toFixed(2)}%` : '—'}
       </span>
       <div className="text-xs font-mono">
         <span className={rec.units >= 0 ? 'text-green-500/80' : 'text-red-500/80'}>{unitsStr(rec.units)}u</span>
@@ -396,6 +409,7 @@ export default function RecommendedBetsView() {
   const [error, setError] = useState(null)
   const [filterTier, setFilterTier] = useState('all')
   const [filterType, setFilterType] = useState('all')
+  const [filterModel, setFilterModel] = useState('all')
   // Lifetime/per-year hit rates and the week-range analysis are season-agnostic,
   // so they load once and are non-fatal (sections just hide if unavailable).
   const [history, setHistory] = useState(null)
@@ -458,6 +472,7 @@ export default function RecommendedBetsView() {
   const filtered = bets.filter(b => {
     if (filterTier !== 'all' && b.tier !== filterTier) return false
     if (filterType !== 'all' && b.bet_type !== filterType) return false
+    if (filterModel !== 'all' && !(MODEL_FILTER_MATCH[filterModel] || []).includes(b.model)) return false
     return true
   })
 
@@ -557,6 +572,21 @@ export default function RecommendedBetsView() {
               {t === 'all' ? 'All' : t}
             </button>
           ))}
+          <div className="w-px h-4 bg-gray-700" />
+          <span className="text-xs text-gray-500">Model</span>
+          {MODEL_FILTERS.map(m => (
+            <button
+              key={m}
+              onClick={() => setFilterModel(m)}
+              className={`text-xs px-3 py-1 rounded-full border transition-colors ${
+                filterModel === m
+                  ? 'bg-green-600 text-white border-green-600'
+                  : 'border-gray-700 text-gray-400 hover:text-white'
+              }`}
+            >
+              {m === 'all' ? 'All' : m}
+            </button>
+          ))}
         </div>
       </div>
 
@@ -606,7 +636,7 @@ export default function RecommendedBetsView() {
                 {Object.entries(data.season_summary).map(([key, s]) => {
                   const settled = s.wins + s.losses + s.pushes
                   const winPct = (settled - s.pushes) > 0
-                    ? ((s.wins / (settled - s.pushes)) * 100).toFixed(1)
+                    ? ((s.wins / (settled - s.pushes)) * 100).toFixed(2)
                     : '—'
                   const perBet = settled > 0
                     ? (s.total_pl / settled).toFixed(2)
