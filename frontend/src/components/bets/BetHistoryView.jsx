@@ -25,7 +25,7 @@ function fmtPL(v) {
 }
 
 function fmtPct(v) {
-  return v == null ? '—' : `${v}%`
+  return v == null ? '—' : `${Number(v).toFixed(2)}%`
 }
 
 // ── Record cell ──────────────────────────────────────────────
@@ -241,13 +241,13 @@ function ByTierGrid({ summary }) {
           <p className="text-[11px] text-gray-500 uppercase tracking-wide">Record (W-L-P)</p>
           <p className="text-white font-semibold text-lg mt-1">{fw}-{fl}{fp ? `-${fp}` : ''}</p>
           <p className="text-xs text-gray-500 mt-0.5">
-            {fWinPct == null ? '—' : `${fWinPct.toFixed(1)}% win`} · {fSettled} settled · non-Kelly
+            {fWinPct == null ? '—' : `${fWinPct.toFixed(2)}% win`} · {fSettled} settled · non-Kelly
           </p>
         </div>
         <div className="bg-gray-900 border border-gray-800 rounded-2xl p-4">
           <p className="text-[11px] text-gray-500 uppercase tracking-wide">ROI</p>
           <p className={`font-semibold text-lg mt-1 ${plColor(fRoi)}`}>
-            {fRoi == null ? '—' : `${fRoi >= 0 ? '+' : ''}${fRoi.toFixed(1)}%`}
+            {fRoi == null ? '—' : `${fRoi >= 0 ? '+' : ''}${fRoi.toFixed(2)}%`}
           </p>
           <p className="text-xs text-gray-500 mt-0.5">flat units · P/L ÷ risked</p>
         </div>
@@ -271,7 +271,7 @@ function ByTierGrid({ summary }) {
                 <span className={`font-mono text-sm ${plColor(t.pl)}`}>{fmtPL(t.pl)}</span>
               </div>
               <p className="text-xs text-gray-400 mt-1 font-mono">
-                {t.w}-{t.l} · {settled > 0 ? `${(t.w / settled * 100).toFixed(1)}%` : '—'}
+                {t.w}-{t.l} · {settled > 0 ? `${(t.w / settled * 100).toFixed(2)}%` : '—'}
               </p>
             </div>
           )
@@ -551,7 +551,7 @@ function AllBetsView({ activeYear }) {
 
       {/* Kelly tiles — reflect the active filters (Kelly exists on MC bets only) */}
       {(stats.kSettled > 0 || stats.kp > 0) && (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           <div className="bg-gray-900 border border-gray-800 rounded-2xl p-4">
             <p className="text-[11px] text-gray-500 uppercase tracking-wide">Kelly Record (W-L-P)</p>
             <p className="text-white font-semibold text-lg mt-1">
@@ -562,16 +562,21 @@ function AllBetsView({ activeYear }) {
             </p>
           </div>
           <div className="bg-gray-900 border border-gray-800 rounded-2xl p-4">
-            <p className="text-[11px] text-gray-500 uppercase tracking-wide">Kelly ROI</p>
-            <p className={`font-semibold text-lg mt-1 ${plColor(stats.kRoi)}`}>
-              {stats.kRoi == null ? '—' : fmtPct(stats.kRoi)}
-            </p>
-            <p className="text-xs text-gray-500 mt-0.5">P/L ÷ Kelly staked ({fmtMoney(stats.kWager)})</p>
+            <p className="text-[11px] text-gray-500 uppercase tracking-wide">Kelly Wagered</p>
+            <p className="text-white font-semibold text-lg mt-1">{fmtMoney(stats.kWager)}</p>
+            <p className="text-xs text-gray-500 mt-0.5">Kelly stake, settled bets</p>
           </div>
           <div className="bg-gray-900 border border-gray-800 rounded-2xl p-4">
             <p className="text-[11px] text-gray-500 uppercase tracking-wide">Kelly Won / Lost</p>
             <p className={`font-semibold text-lg mt-1 ${plColor(stats.kPl)}`}>{fmtMoney(stats.kPl)}</p>
             <p className="text-xs text-gray-500 mt-0.5">net Kelly P/L</p>
+          </div>
+          <div className="bg-gray-900 border border-gray-800 rounded-2xl p-4">
+            <p className="text-[11px] text-gray-500 uppercase tracking-wide">Kelly ROI</p>
+            <p className={`font-semibold text-lg mt-1 ${plColor(stats.kRoi)}`}>
+              {stats.kRoi == null ? '—' : fmtPct(stats.kRoi)}
+            </p>
+            <p className="text-xs text-gray-500 mt-0.5">P/L ÷ Kelly staked</p>
           </div>
         </div>
       )}
@@ -776,13 +781,13 @@ export default function BetHistoryView() {
                   {kellyStats.w}-{kellyStats.l}{kellyStats.p ? `-${kellyStats.p}` : ''}
                 </p>
                 <p className="text-xs text-gray-500 mt-0.5">
-                  {kellyStats.winPct == null ? '—' : `${kellyStats.winPct.toFixed(1)}% win`} · {kellyStats.settled} settled
+                  {kellyStats.winPct == null ? '—' : `${kellyStats.winPct.toFixed(2)}% win`} · {kellyStats.settled} settled
                 </p>
               </div>
               <div className="bg-gray-900 border border-gray-800 rounded-2xl p-4">
                 <p className="text-[11px] text-gray-500 uppercase tracking-wide">Kelly ROI</p>
                 <p className={`font-semibold text-lg mt-1 ${plColor(kellyStats.roi)}`}>
-                  {kellyStats.roi == null ? '—' : `${kellyStats.roi >= 0 ? '+' : ''}${kellyStats.roi.toFixed(1)}%`}
+                  {kellyStats.roi == null ? '—' : `${kellyStats.roi >= 0 ? '+' : ''}${kellyStats.roi.toFixed(2)}%`}
                 </p>
                 <p className="text-xs text-gray-500 mt-0.5">P/L ÷ Kelly staked ({fmtPL(kellyStats.wager).replace('+', '')})</p>
               </div>
