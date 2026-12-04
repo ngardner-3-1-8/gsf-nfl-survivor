@@ -26,7 +26,17 @@ def sanitize(obj):
         return [sanitize(v) for v in obj]
     return obj
 
-app = FastAPI(title="Circa Survivor API", version="1.0.0")
+# telemetry disabled: FastAPI 0.165.0's native OpenTelemetry layer calls
+# opentelemetry's get_logger() with a signature the version installed on Railway
+# doesn't accept, throwing a TypeError on EVERY request (500 on all endpoints,
+# which the browser surfaces as a CORS error). Turning off tracing/metrics/logs
+# skips those code paths entirely. Pair with fastapi==0.165.0 in requirements so
+# this kwarg stays valid across rebuilds.
+app = FastAPI(
+    title="Circa Survivor API",
+    version="1.0.0",
+    telemetry={"tracing": False, "metrics": False, "logs": False},
+)
 
 
 # Allow requests from local dev and your future GitHub Pages URL
@@ -50,31 +60,39 @@ DATA_DIR = os.environ.get("DATA_DIR", ".")
 
 @app.on_event("startup")
 def _warm_up():
-    """Warm the heavy lazy imports and the first data read at BOOT, before the
-    app accepts traffic.
+    """Warm the heavy lazy imports and the first data read shortly after boot,
+    in a BACKGROUND thread so startup returns immediately.
 
-    Why: a fresh deploy's first page load fires ~15 requests at once, several
-    of which race the first-time import of contest_config / contest_live_stats
-    (which loads calibrated pick-model weights) / entry_analytics. On a cold
-    container that contention can wedge every request — including the trivial
-    "/" — past Railway's 15s gateway timeout. Because the process hangs rather
-    than exits, restartPolicy "ON_FAILURE" never restarts it, so it stays
-    wedged until a manual restart. Doing this work here, while uvicorn is still
-    starting up, means the modules and data are already loaded by the time the
-    app goes live and the first burst races nothing. Best-effort: any failure
-    is logged and never blocks boot (the endpoints still import lazily)."""
-    import importlib
-    for mod in ("contest_config", "circa_config", "splash_config",
-                "contest_live_stats", "entry_analytics"):
+    Why a thread: the warm-up (importing contest_live_stats, which loads the
+    calibrated pick-model weights, + the first load_current_data) is what keeps
+    the first page-load burst from racing cold imports and wedging the app. But
+    running it synchronously here blocks FastAPI startup, so the app can't pass
+    Railway's health check until it finishes — and on a cold instance with the
+    now-larger data that could exceed the health-check window, failing the
+    deploy in a way a restart only repeats. Spawning a daemon thread lets
+    startup return instantly (health check passes right away) while the warm-up
+    finishes in the background, before real traffic arrives. Best-effort: every
+    failure is logged and nothing here can block or crash boot."""
+    import threading
+
+    def _run():
+        import importlib
+        for mod in ("contest_config", "circa_config", "splash_config",
+                    "contest_live_stats", "entry_analytics"):
+            try:
+                importlib.import_module(mod)
+            except Exception as e:  # pragma: no cover - warmup is best-effort
+                print(f"[warmup] import {mod} skipped: {e!r}")
         try:
-            importlib.import_module(mod)
+            load_current_data(DATA_DIR)
+            print("[warmup] modules + current data preloaded; API warm.")
         except Exception as e:  # pragma: no cover - warmup is best-effort
-            print(f"[warmup] import {mod} skipped: {e!r}")
+            print(f"[warmup] load_current_data skipped: {e!r}")
+
     try:
-        load_current_data(DATA_DIR)
-        print("[warmup] modules + current data preloaded; API warm.")
-    except Exception as e:  # pragma: no cover - warmup is best-effort
-        print(f"[warmup] load_current_data skipped: {e!r}")
+        threading.Thread(target=_run, name="warmup", daemon=True).start()
+    except Exception as e:  # pragma: no cover
+        print(f"[warmup] could not start warm-up thread: {e!r}")
 
 
 def clean_df(df: pd.DataFrame) -> pd.DataFrame:
