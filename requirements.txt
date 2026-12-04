@@ -22,6 +22,6 @@ tabulate
 scipy
 matplotlib
 seaborn
-fastapi
+fastapi==0.165.0
 uvicorn
 python-multipart
