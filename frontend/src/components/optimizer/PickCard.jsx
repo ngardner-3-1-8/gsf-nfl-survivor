@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { trapInfo, TRAP_STYLES, trapTitle } from '../../utils/trap'
+import GameDetailModal from './GameDetailModal'
 
 function weatherEmoji(temp, precip, wind, dome) {
   if (dome) return '🏟️'
@@ -43,8 +44,9 @@ function pickTrap(pick) {
   })
 }
 
-export default function PickCard({ solution, index, label, allWeeklyPickPcts }) {
+export default function PickCard({ solution, index, label, allWeeklyPickPcts, year = null, contest = 'circa' }) {
   const [isOpen, setIsOpen] = useState(index === 0) // first card open by default
+  const [detailPick, setDetailPick] = useState(null) // which game's detail modal is open
 
   const totalEV = solution.reduce((sum, p) => sum + p.ev, 0)
   const avgWin = solution.reduce((sum, p) => sum + p.win_pct, 0) / solution.length
@@ -154,7 +156,15 @@ export default function PickCard({ solution, index, label, allWeeklyPickPcts }) 
                     <td className="px-4 py-2.5 text-gray-400 text-xs">{pick.day || '—'}</td>
                     <td className={`px-4 py-2.5 font-semibold ${trapSt ? trapSt.text : 'text-white'}`}
                       title={trapTip}>
-                      {trapSt && <span aria-hidden="true" className="mr-1">⚠️</span>}{pick.team}
+                      {trapSt && <span aria-hidden="true" className="mr-1">⚠️</span>}
+                      <button
+                        type="button"
+                        onClick={() => setDetailPick(pick)}
+                        className="hover:underline decoration-dotted underline-offset-2 cursor-pointer text-left"
+                        title="View game details"
+                      >
+                        {pick.team}
+                      </button>
                     </td>
                     <td className="px-4 py-2.5 text-gray-300 text-xs">{pick.starting_qb || '—'}</td>
                     <td className="px-4 py-2.5 text-gray-400 text-xs">{pick.opponent}</td>
@@ -215,6 +225,16 @@ export default function PickCard({ solution, index, label, allWeeklyPickPcts }) 
             </tbody>
           </table>
         </div>
+      )}
+
+      {detailPick && (
+        <GameDetailModal
+          team={detailPick.team}
+          week={detailPick.week}
+          year={year}
+          contest={contest}
+          onClose={() => setDetailPick(null)}
+        />
       )}
     </div>
   )
