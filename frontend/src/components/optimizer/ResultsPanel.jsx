@@ -1,7 +1,7 @@
 import PickCard from './PickCard'
 
 
-export default function ResultsPanel({ results, loading, error, allPickPcts }) {
+export default function ResultsPanel({ results, loading, error, allPickPcts, year = null, contest = 'circa' }) {
 
   // Build weekly sorted arrays from the real CSV data
   // Must be computed before any early returns so it's always available
@@ -69,6 +69,8 @@ export default function ResultsPanel({ results, loading, error, allPickPcts }) {
                 index={i}
                 label="EV"
                 allWeeklyPickPcts={allWeeklyPickPcts}
+                year={year}
+                contest={contest}
               />
             ))}
           </div>
@@ -89,6 +91,8 @@ export default function ResultsPanel({ results, loading, error, allPickPcts }) {
                 index={i}
                 label="Win%"
                 allWeeklyPickPcts={allWeeklyPickPcts}
+                year={year}
+                contest={contest}
               />
             ))}
           </div>
