@@ -20,6 +20,15 @@ export async function runOptimizer(constraints) {
   return res.json()
 }
 
+export async function fetchGameDetail(team, week, year = null, contest = 'circa') {
+  const p = new URLSearchParams({ team, week })
+  if (year != null) p.set('year', year)
+  if (contest) p.set('contest', contest)
+  const res = await fetch(`${API_URL}/api/game-detail?${p.toString()}`)
+  if (!res.ok) throw new Error('Failed to fetch game detail')
+  return res.json()
+}
+
 export async function fetchPickPercentages() {
   const res = await fetch(`${API_URL}/api/pick-percentages`)
   if (!res.ok) throw new Error('Failed to fetch pick percentages')
