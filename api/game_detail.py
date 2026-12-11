@@ -19,6 +19,31 @@ import pandas as pd
 CLOSE_LOSS_MARGIN = 4   # lost by <= this many points = a "close" loss
 
 
+def _ml_to_prob(ml):
+    """American moneyline -> implied win probability (includes the vig)."""
+    if ml is None:
+        return None
+    ml = float(ml)
+    return (-ml) / ((-ml) + 100) if ml < 0 else 100 / (ml + 100)
+
+
+def _prob_to_ml(p):
+    """Win probability -> American moneyline."""
+    if p is None or p <= 0 or p >= 1:
+        return None
+    return -round(p / (1 - p) * 100) if p >= 0.5 else round((1 - p) / p * 100)
+
+
+def _round1(v):
+    return round(v, 1) if v is not None else None
+
+
+def _half(v):
+    """Round to the nearest 0.5 — real sportsbook lines sit on a half-point grid;
+    averaging across books produces ugly repeating decimals otherwise."""
+    return round(v * 2) / 2 if v is not None else None
+
+
 def _num(v):
     try:
         if v is None or (isinstance(v, float) and pd.isna(v)):
@@ -108,11 +133,24 @@ def build_game_detail(df, year, week, team, contest="circa"):
         spread_current = mag
     else:
         spread_current = -raw_spread   # unknown favorite: fall back to raw sign
+    # Moneyline + implied / fair (no-vig) odds. The fair line strips the vig by
+    # normalizing both sides' implied probabilities to sum to 100%.
+    ml_team = _num(g(f"{side} Team Sportsbook Moneyline"))
+    ml_opp = _num(g(f"{oside} Team Sportsbook Moneyline"))
+    imp_team = _ml_to_prob(ml_team)
+    imp_opp = _ml_to_prob(ml_opp)
+    both = (imp_team + imp_opp) if imp_team is not None and imp_opp is not None else None
+    fair_prob = (imp_team / both) if both else None
+    vig = (both - 1) if both is not None else None   # bookmaker hold
     detail_lines = {
-        "spread": spread_current,
-        "total": _num(g("Total Line")),
-        "moneyline": _num(g(f"{side} Team Sportsbook Moneyline")),
-        "opponent_moneyline": _num(g(f"{oside} Team Sportsbook Moneyline")),
+        "spread": _half(spread_current),
+        "total": _half(_num(g("Total Line"))),
+        "moneyline": ml_team,
+        "opponent_moneyline": ml_opp,
+        "implied_prob": imp_team,          # from the posted line (with vig)
+        "fair_prob": fair_prob,            # vig removed
+        "fair_moneyline": _prob_to_ml(fair_prob),
+        "vig": vig,
         "favorite": favorite,
         # Phase 2:
         "opening_spread": None,
@@ -121,17 +159,21 @@ def build_game_detail(df, year, week, team, contest="circa"):
     }
 
     # ── Model projections + projected game script ──
-    sim_margin = _num(g("Sim_Spread_Mean"))   # stored in the HOME team's frame
-    if sim_margin is not None and not is_home:
-        sim_margin = -sim_margin               # orient to the picked team
+    # Sim_Spread_Mean is the HOME team's spread (favorite negative), so the home
+    # team's projected margin is its negation; the away team's margin equals it.
+    sim_margin = _num(g("Sim_Spread_Mean"))
+    if sim_margin is not None and is_home:
+        sim_margin = -sim_margin
     proj_total = _num(g("Sim_Total_Mean"))
     proj_team = proj_opp = None
     if sim_margin is not None and proj_total is not None:
         proj_team = round(proj_total / 2 + sim_margin / 2, 1)
         proj_opp = round(proj_total / 2 - sim_margin / 2, 1)
     model = {
-        "mp_spread": _negorient(_num(g(f"Massey-Peabody {side} Team Spread"))),
-        "gsf_spread": _negorient(_num(g(f"Generic Sports Fan {side} Team Spread"))),
+        # MP/GSF team spreads are already standard betting lines (favorite
+        # negative) in the team's own column, so use them as-is.
+        "mp_spread": _round1(_num(g(f"Massey-Peabody {side} Team Spread"))),
+        "gsf_spread": _round1(_num(g(f"Generic Sports Fan {side} Team Spread"))),
         "projected_margin": round(sim_margin, 1) if sim_margin is not None else None,
         "projected_total": round(proj_total, 1) if proj_total is not None else None,
         "projected_team_score": proj_team,
@@ -243,9 +285,3 @@ def build_game_detail(df, year, week, team, contest="circa"):
         "injuries": None,
         "historical_splits": None,
     }
-
-
-def _negorient(v):
-    """Model spreads are stored favorite-positive like the sportsbook ones; flip
-    to a normal betting line for display."""
-    return (-v) if v is not None else None
