@@ -110,7 +110,7 @@ export default function SplashOptimizerView() {
               <p className="text-red-300 text-sm">{error}</p>
             </div>
           )}
-          <ResultsPanel results={results} loading={loading} error={error} allPickPcts={{}} />
+          <ResultsPanel results={results} loading={loading} error={error} allPickPcts={{}} contest={splashKey} />
         </div>
       </div>
     </div>
