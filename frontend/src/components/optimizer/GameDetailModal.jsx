@@ -1,0 +1,222 @@
+import { useEffect, useState } from 'react'
+import { fetchGameDetail } from '../../api/client'
+
+// ── small presentational helpers ──────────────────────────────────────────
+const fmtSpread = (v) =>
+  v == null ? '—' : (v > 0 ? `+${v}` : `${v}`)
+const fmtML = (v) =>
+  v == null ? '—' : (v > 0 ? `+${Math.round(v)}` : `${Math.round(v)}`)
+const fmtPct = (v) =>
+  v == null ? '—' : `${(v * 100).toFixed(1)}%`
+const fmtNum = (v, d = 1) =>
+  v == null ? '—' : Number(v).toFixed(d)
+
+function Section({ title, children }) {
+  return (
+    <div className="border-t border-gray-800 pt-3 mt-3 first:border-t-0 first:pt-0 first:mt-0">
+      <h4 className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">{title}</h4>
+      {children}
+    </div>
+  )
+}
+
+function Row({ label, value, tone }) {
+  return (
+    <div className="flex items-center justify-between py-1 text-sm">
+      <span className="text-gray-400">{label}</span>
+      <span className={`font-mono ${tone || 'text-gray-200'}`}>{value}</span>
+    </div>
+  )
+}
+
+// A situational "spot" chip — only renders when the flag is meaningfully set.
+function Spot({ active, children, tone = 'amber' }) {
+  if (!active) return null
+  const styles = {
+    amber: 'bg-amber-950/40 text-amber-300 border-amber-800/50',
+    red: 'bg-red-950/40 text-red-300 border-red-800/50',
+    blue: 'bg-blue-950/40 text-blue-300 border-blue-800/50',
+    green: 'bg-green-950/40 text-green-300 border-green-800/50',
+  }
+  return (
+    <span className={`text-xs px-2 py-1 rounded-md border ${styles[tone]}`}>{children}</span>
+  )
+}
+
+function Unavailable({ children }) {
+  return <p className="text-xs text-gray-600 italic">{children}</p>
+}
+
+export default function GameDetailModal({ team, week, year, contest, onClose }) {
+  const [detail, setDetail] = useState(null)
+  const [error, setError] = useState(null)
+
+  useEffect(() => {
+    let alive = true
+    setDetail(null); setError(null)
+    fetchGameDetail(team, week, year, contest)
+      .then(d => { if (alive) setDetail(d) })
+      .catch(() => { if (alive) setError('Could not load game detail.') })
+    return () => { alive = false }
+  }, [team, week, year, contest])
+
+  // Close on Escape
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+
+  const d = detail
+  const s = d?.situational
+  const rec = d?.recommendation
+
+  // Describe a bet recommendation line in plain words.
+  const recText = (market, r) => {
+    if (!r) return '—'
+    if (r.side === 'No bet') return 'No bet'
+    const edge = r.edge != null ? ` (edge ${fmtNum(r.edge, 2)})` : ''
+    if (market === 'total') return `${r.side}${edge}`
+    if (r.side === 'This team') return `Bet ${d.team}${edge}`
+    if (r.side === 'Opponent') return `Bet ${d.opponent}${edge}`
+    return `${r.side}${edge}`
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+      onClick={onClose}
+    >
+      <div
+        className="bg-gray-900 border border-gray-700 rounded-2xl w-full max-w-lg max-h-[85vh] overflow-y-auto shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Header */}
+        <div className="sticky top-0 bg-gray-900/95 backdrop-blur border-b border-gray-800 px-5 py-4 flex items-start justify-between">
+          <div>
+            <h3 className="text-lg font-bold text-white">
+              {team}
+              {d && <span className="text-gray-500 font-normal text-sm"> {d.home_or_away === 'Home' ? 'vs' : '@'} {d.opponent}</span>}
+            </h3>
+            <p className="text-xs text-gray-500 mt-0.5">
+              {d ? `${d.circa_week ? `Circa Wk ${d.circa_week}` : `Week ${d.week}`}${d.nfl_week ? ` · NFL Wk ${d.nfl_week}` : ''} · ${d.year}` : `Week ${week}`}
+              {d && !d.completed && <span className="ml-1 text-blue-400">· upcoming</span>}
+            </p>
+          </div>
+          <button onClick={onClose} className="text-gray-500 hover:text-white text-xl leading-none px-2">×</button>
+        </div>
+
+        <div className="px-5 py-4">
+          {error && <p className="text-red-400 text-sm">{error}</p>}
+          {!d && !error && (
+            <div className="flex items-center justify-center py-10">
+              <div className="w-6 h-6 border-2 border-green-600 border-t-transparent rounded-full animate-spin" />
+            </div>
+          )}
+
+          {d && (
+            <>
+              {/* Matchup basics */}
+              <Section title="Matchup">
+                <Row label="Day" value={s.day || '—'} />
+                <Row label={`${team} QB`} value={d.qb || '—'} />
+                <Row label={`${d.opponent} QB`} value={d.opponent_qb || '—'} />
+                <Row label="Stadium" value={d.stadium || '—'} />
+                {s.divisional && <Row label="Divisional" value="Yes" tone="text-amber-300" />}
+              </Section>
+
+              {/* Current lines */}
+              <Section title="Current Lines">
+                <Row label="Spread" value={fmtSpread(d.lines.spread)}
+                  tone={d.lines.spread < 0 ? 'text-green-400' : 'text-gray-200'} />
+                <Row label="Total (O/U)" value={fmtNum(d.lines.total)} />
+                <Row label="Moneyline" value={fmtML(d.lines.moneyline)} />
+                <Row label="Favorite" value={d.lines.favorite || '—'} />
+                {(d.lines.opening_spread == null) && (
+                  <Unavailable>Opening lines not yet available</Unavailable>
+                )}
+              </Section>
+
+              {/* Model + projected game script */}
+              <Section title="Model Projection">
+                <Row label="Projected win%" value={fmtPct(d.model.sim_win_pct)} />
+                <Row label="Projected margin"
+                  value={d.model.projected_margin == null ? '—'
+                    : `${d.model.projected_margin > 0 ? '+' : ''}${d.model.projected_margin}`}
+                  tone={d.model.projected_margin > 0 ? 'text-green-400' : 'text-red-400'} />
+                <Row label="Projected score"
+                  value={d.model.projected_team_score == null ? '—'
+                    : `${d.model.projected_team_score} – ${d.model.projected_opp_score}`} />
+                <Row label="Projected total" value={fmtNum(d.model.projected_total)} />
+                <Row label="MP spread" value={fmtSpread(d.model.mp_spread)} />
+                <Row label="GSF spread" value={fmtSpread(d.model.gsf_spread)} />
+              </Section>
+
+              {/* Betting recommendation */}
+              <Section title="Bet Recommendation">
+                <Row label="Spread" value={recText('spread', rec.spread)} />
+                <Row label="Moneyline" value={recText('moneyline', rec.moneyline)} />
+                <Row label="Total" value={recText('total', rec.total)} />
+              </Section>
+
+              {/* Situational spots */}
+              <Section title="Situational Spots">
+                <div className="flex flex-wrap gap-1.5 mb-2">
+                  <Spot active={s.off_bye} tone="green">Off bye</Spot>
+                  <Spot active={s.opponent_off_bye} tone="red">Opp off bye</Spot>
+                  <Spot active={s.coming_off?.close_loss} tone="amber">
+                    Off close loss{s.coming_off?.margin != null ? ` (${s.coming_off.margin})` : ''}
+                  </Spot>
+                  <Spot active={s.coming_off?.lost && !s.coming_off?.close_loss} tone="amber">
+                    Off a loss{s.coming_off?.margin != null ? ` (${s.coming_off.margin})` : ''}
+                  </Spot>
+                  <Spot active={s.opponent_coming_off?.close_loss} tone="red">Opp off close loss</Spot>
+                  <Spot active={s.opponent_coming_off?.lost && !s.opponent_coming_off?.close_loss} tone="red">Opp off a loss</Spot>
+                  <Spot active={s.short_rest} tone="red">Short rest</Spot>
+                  <Spot active={s.back_to_back_road} tone="amber">Back-to-back road</Spot>
+                  <Spot active={s.look_ahead?.big_game} tone="amber">
+                    Look-ahead: {s.look_ahead?.next_opponent}
+                  </Spot>
+                </div>
+                <Row label="Rest (days)" value={fmtNum(s.rest_days, 0)} />
+                <Row label="Rest advantage"
+                  value={s.rest_advantage == null ? '—' : `${s.rest_advantage > 0 ? '+' : ''}${s.rest_advantage}`}
+                  tone={s.rest_advantage > 0 ? 'text-green-400' : s.rest_advantage < 0 ? 'text-red-400' : 'text-gray-200'} />
+                <Row label="Cumulative rest adv."
+                  value={s.cumulative_rest_advantage == null ? '—' : `${s.cumulative_rest_advantage > 0 ? '+' : ''}${s.cumulative_rest_advantage}`}
+                  tone={s.cumulative_rest_advantage > 0 ? 'text-green-400' : s.cumulative_rest_advantage < 0 ? 'text-red-400' : 'text-gray-200'} />
+                {s.look_ahead && (
+                  <Row label="Next week"
+                    value={`${s.look_ahead.next_opponent}${s.look_ahead.divisional ? ' (div)' : ''}`} />
+                )}
+              </Section>
+
+              {/* Weather */}
+              <Section title={`Weather${d.weather.is_forecast ? ' (forecast)' : ''}`}>
+                {d.weather.dome ? (
+                  <Row label="Conditions" value="🏟️ Dome / indoors" />
+                ) : (
+                  <>
+                    <Row label="Temperature" value={d.weather.temperature == null ? '—' : `${fmtNum(d.weather.temperature, 0)}°F`} />
+                    <Row label="Wind" value={d.weather.wind == null ? '—' : `${fmtNum(d.weather.wind, 0)} mph`} />
+                    <Row label="Precipitation" value={d.weather.precipitation == null ? '—' : fmtNum(d.weather.precipitation, 2)} />
+                  </>
+                )}
+              </Section>
+
+              {/* Injuries — Phase 2 */}
+              <Section title="Injuries">
+                <Unavailable>Injury report integration coming soon.</Unavailable>
+              </Section>
+
+              {/* Historical situational splits — Phase 3 */}
+              <Section title="Historical Situational Record">
+                <Unavailable>Historical ATS / O-U / SU splits coming soon.</Unavailable>
+              </Section>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
