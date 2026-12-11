@@ -1,0 +1,251 @@
+"""
+Game-detail builder for the optimizer's clickable game card (Phase 1).
+
+Assembles everything about a single game that already lives in the season data
+(current lines, model spreads, bet recommendation + projected game script,
+rest/short-rest/divisional, weather, QBs) plus the *derived* situational spots
+(off a bye, opponent off a bye, coming off a loss / close loss, look-ahead,
+back-to-back road). Everything is null-safe: a field that isn't available for a
+future week (or is missing from older data) comes back as None and the UI shows
+"unavailable".
+
+Phase 2 (injuries, opening lines, weather forecast) and Phase 3 (historical
+situational splits) attach to the `injuries`, `opening_lines` and
+`historical_splits` keys, which are None here.
+"""
+import numpy as np
+import pandas as pd
+
+CLOSE_LOSS_MARGIN = 4   # lost by <= this many points = a "close" loss
+
+
+def _num(v):
+    try:
+        if v is None or (isinstance(v, float) and pd.isna(v)):
+            return None
+        f = float(v)
+        return None if np.isnan(f) else f
+    except (TypeError, ValueError):
+        return None
+
+
+def _str(v):
+    if v is None or (isinstance(v, float) and pd.isna(v)):
+        return None
+    s = str(v).strip()
+    return s or None
+
+
+def _yes(v):
+    return _str(v) in ("Yes", "True", "true", "1")
+
+
+def _team_rows(df, team, wk_col):
+    """All of a team's games, sorted by NFL week."""
+    m = (df["Away Team"].astype(str) == team) | (df["Home Team"].astype(str) == team)
+    t = df[m].copy()
+    t["_wk"] = pd.to_numeric(t[wk_col], errors="coerce")
+    return t.dropna(subset=["_wk"]).sort_values("_wk")
+
+
+def _result_for(row, team):
+    """(won, margin) for `team` in a completed game row, else (None, None)."""
+    hp, ap = _num(row.get("Home Team Points")), _num(row.get("Away Team Points"))
+    if hp is None or ap is None:
+        return None, None
+    is_home = str(row.get("Home Team")) == team
+    tp, op = (hp, ap) if is_home else (ap, hp)
+    return (tp > op), (tp - op)
+
+
+def _prev_next(trows, this_wk):
+    prev = trows[trows["_wk"] < this_wk]
+    nxt = trows[trows["_wk"] > this_wk]
+    return (prev.iloc[-1] if len(prev) else None,
+            nxt.iloc[0] if len(nxt) else None)
+
+
+def _opponent(row, team):
+    h, a = str(row.get("Home Team")), str(row.get("Away Team"))
+    return a if h == team else h
+
+
+def build_game_detail(df, year, week, team, contest="circa"):
+    """Return the detail dict for `team`'s game in `week`, or None if not found."""
+    # Week column: Circa uses Week_x (holiday-inserted), Splash uses NFL Week.
+    wk_col = "Week_x" if (contest == "circa" and "Week_x" in df.columns) else (
+        "NFL Week" if "NFL Week" in df.columns else "Week_x")
+    nfl_col = "NFL Week" if "NFL Week" in df.columns else wk_col
+
+    wk = pd.to_numeric(df[wk_col], errors="coerce")
+    mask = (wk == week) & (
+        (df["Away Team"].astype(str) == team) | (df["Home Team"].astype(str) == team))
+    rows = df[mask]
+    if rows.empty:
+        return None
+    row = rows.iloc[0]
+    is_home = str(row.get("Home Team")) == team
+    side = "Home" if is_home else "Away"
+    oside = "Away" if is_home else "Home"
+    opp = _opponent(row, team)
+
+    def g(col):
+        return row.get(col)
+
+    # ── Lines (current). The scraped sportsbook spread column's SIGN is not a
+    #    reliable convention (some rows store the favorite positive, some the
+    #    standard negative), but its magnitude is, and the "Sportsbook Favorite"
+    #    field agrees with the moneyline. So orient the displayed betting spread
+    #    from magnitude + favorite: the favorite lays points (negative). ──
+    favorite = _str(g("Sportsbook Favorite")) or _str(g("Favorite"))
+    raw_spread = _num(g(f"{side} Team Sportsbook Spread"))
+    mag = abs(raw_spread) if raw_spread is not None else None
+    if mag is None:
+        spread_current = None
+    elif favorite == team:
+        spread_current = -mag
+    elif favorite == opp:
+        spread_current = mag
+    else:
+        spread_current = -raw_spread   # unknown favorite: fall back to raw sign
+    detail_lines = {
+        "spread": spread_current,
+        "total": _num(g("Total Line")),
+        "moneyline": _num(g(f"{side} Team Sportsbook Moneyline")),
+        "opponent_moneyline": _num(g(f"{oside} Team Sportsbook Moneyline")),
+        "favorite": favorite,
+        # Phase 2:
+        "opening_spread": None,
+        "opening_total": None,
+        "opening_moneyline": None,
+    }
+
+    # ── Model projections + projected game script ──
+    sim_margin = _num(g("Sim_Spread_Mean"))   # stored in the HOME team's frame
+    if sim_margin is not None and not is_home:
+        sim_margin = -sim_margin               # orient to the picked team
+    proj_total = _num(g("Sim_Total_Mean"))
+    proj_team = proj_opp = None
+    if sim_margin is not None and proj_total is not None:
+        proj_team = round(proj_total / 2 + sim_margin / 2, 1)
+        proj_opp = round(proj_total / 2 - sim_margin / 2, 1)
+    model = {
+        "mp_spread": _negorient(_num(g(f"Massey-Peabody {side} Team Spread"))),
+        "gsf_spread": _negorient(_num(g(f"Generic Sports Fan {side} Team Spread"))),
+        "projected_margin": round(sim_margin, 1) if sim_margin is not None else None,
+        "projected_total": round(proj_total, 1) if proj_total is not None else None,
+        "projected_team_score": proj_team,
+        "projected_opp_score": proj_opp,
+        "sim_win_pct": _num(g(f"Consensus {side} Win Pct")),
+    }
+
+    # ── Betting recommendation per market (Consensus is the headline; MC for totals) ──
+    def _rec(bet_col, edge_col):
+        pick = _str(g(bet_col))
+        edge = _num(g(edge_col))
+        if pick is None or pick.lower() == "no bet":
+            return {"side": "No bet", "on_team": None, "edge": edge}
+        if pick in (team, opp):
+            return {"side": ("This team" if pick == team else "Opponent"),
+                    "on_team": pick, "edge": edge}
+        return {"side": pick, "on_team": None, "edge": edge}   # Over / Under
+
+    rec = {
+        "spread": _rec("Consensus Spread Bet", "Consensus Spread Edge"),
+        "moneyline": _rec("Consensus Moneyline Bet", "Consensus Moneyline Edge"),
+        "total": _rec("Monte Carlo Total Bet", "Monte Carlo Total Edge"),
+    }
+
+    # ── Situational spots ──
+    trows = _team_rows(df, team, nfl_col)
+    orows = _team_rows(df, opp, nfl_col)
+    this_nfl = _num(g(nfl_col))
+    prev_t, next_t = _prev_next(trows, this_nfl) if this_nfl is not None else (None, None)
+    prev_o, _ = _prev_next(orows, this_nfl) if this_nfl is not None else (None, None)
+
+    def _loss_flags(prev_row, who):
+        if prev_row is None:
+            return {"played": False, "lost": None, "close_loss": None, "margin": None}
+        won, margin = _result_for(prev_row, who)
+        if won is None:
+            return {"played": False, "lost": None, "close_loss": None, "margin": None}
+        return {"played": True, "lost": (not won),
+                "close_loss": (not won) and margin is not None and margin >= -CLOSE_LOSS_MARGIN,
+                "margin": int(margin) if margin is not None else None}
+
+    def _off_bye(prev_row):
+        if prev_row is None or this_nfl is None:
+            return None
+        return (this_nfl - float(prev_row["_wk"])) >= 2
+
+    # Look-ahead: a "big" next game = divisional, or the team is an underdog next week.
+    look_ahead = None
+    if next_t is not None:
+        n_opp = _opponent(next_t, team)
+        n_home = str(next_t.get("Home Team")) == team
+        n_spread = _num(next_t.get(f"{'Home' if n_home else 'Away'} Team Sportsbook Spread"))
+        # stored favorite-positive -> team is an underdog next week if raw spread < 0
+        n_dog = (n_spread is not None and n_spread < 0)
+        n_div = _yes(next_t.get("Divisional Matchup?")) or _num(next_t.get("Divisional Matchup?")) == 1
+        look_ahead = {
+            "next_week": int(next_t["_wk"]),
+            "next_opponent": n_opp,
+            "divisional": bool(n_div),
+            "underdog": bool(n_dog),
+            "big_game": bool(n_div or n_dog),
+        }
+
+    prev_opp = _opponent(prev_t, team) if prev_t is not None else None
+    situational = {
+        "day": _str(g("Day of Week")),
+        "divisional": _yes(g("Divisional Matchup?")) or _num(g("Divisional Matchup?")) == 1,
+        "short_rest": _yes(g(f"{side} Team Short Rest")),
+        "rest_days": _num(g(f"{side} Team Weekly Rest")),
+        "rest_advantage": _num(g(f"Weekly {side} Rest Advantage")),
+        "cumulative_rest_advantage": _num(g(f"{side} Team Current Week Cumulative Rest Advantage")),
+        "back_to_back_road": (not is_home and prev_t is not None
+                              and str(prev_t.get("Away Team")) == team),
+        "off_bye": _off_bye(prev_t),
+        "opponent_off_bye": _off_bye(prev_o),
+        "coming_off": {**_loss_flags(prev_t, team), "opponent": prev_opp},
+        "opponent_coming_off": {**_loss_flags(prev_o, opp), "opponent": (_opponent(prev_o, opp) if prev_o is not None else None)},
+        "look_ahead": look_ahead,
+    }
+
+    # ── Weather (actual for completed games; for upcoming it's stadium/forecast) ──
+    completed = _num(g("Home Team Points")) is not None
+    weather = {
+        "temperature": _num(g("Temperature")),
+        "wind": _num(g("Wind")),
+        "precipitation": _num(g("Precipitation")),
+        "dome": bool(_yes(g("Dome"))) if _str(g("Dome")) is not None else None,
+        "is_forecast": (not completed),
+    }
+
+    return {
+        "year": year,
+        "week": week,
+        "nfl_week": int(this_nfl) if this_nfl is not None else None,
+        "circa_week": _str(g("Circa Week")),
+        "team": team,
+        "opponent": opp,
+        "home_or_away": side,
+        "stadium": _str(g(f"{side} Stadium")) or _str(g("Actual Stadium")),
+        "qb": _str(g(f"{side}_Starting_QB")) or _str(g(f"{side} QB")),
+        "opponent_qb": _str(g(f"{oside}_Starting_QB")) or _str(g(f"{oside} QB")),
+        "completed": completed,
+        "lines": detail_lines,
+        "model": model,
+        "recommendation": rec,
+        "situational": situational,
+        "weather": weather,
+        # Later phases — None so the UI renders "unavailable" gracefully.
+        "injuries": None,
+        "historical_splits": None,
+    }
+
+
+def _negorient(v):
+    """Model spreads are stored favorite-positive like the sportsbook ones; flip
+    to a normal betting line for display."""
+    return (-v) if v is not None else None
