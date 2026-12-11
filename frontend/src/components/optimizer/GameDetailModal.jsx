@@ -75,7 +75,12 @@ export default function GameDetailModal({ team, week, year, contest, onClose }) 
   const recText = (market, r) => {
     if (!r) return '—'
     if (r.side === 'No bet') return 'No bet'
-    const edge = r.edge != null ? ` (edge ${fmtNum(r.edge, 2)})` : ''
+    // Spread/total edges are in points; the moneyline edge is a probability/EV
+    // fraction, so show it as a percent (otherwise a real 0.2% edge reads 0.00).
+    const edge = r.edge == null ? ''
+      : market === 'moneyline'
+        ? ` (edge ${(r.edge * 100).toFixed(1)}%)`
+        : ` (edge ${fmtNum(r.edge, 2)})`
     if (market === 'total') return `${r.side}${edge}`
     if (r.side === 'This team') return `Bet ${d.team}${edge}`
     if (r.side === 'Opponent') return `Bet ${d.opponent}${edge}`
@@ -131,6 +136,12 @@ export default function GameDetailModal({ team, week, year, contest, onClose }) 
                   tone={d.lines.spread < 0 ? 'text-green-400' : 'text-gray-200'} />
                 <Row label="Total (O/U)" value={fmtNum(d.lines.total)} />
                 <Row label="Moneyline" value={fmtML(d.lines.moneyline)} />
+                <Row label="Implied odds"
+                  value={d.lines.implied_prob == null ? '—' : fmtPct(d.lines.implied_prob)} />
+                <Row label="Fair odds (no-vig)"
+                  value={d.lines.fair_moneyline == null ? '—'
+                    : `${fmtML(d.lines.fair_moneyline)} · ${fmtPct(d.lines.fair_prob)}`} />
+                <Row label="Vig" value={d.lines.vig == null ? '—' : fmtPct(d.lines.vig)} />
                 <Row label="Favorite" value={d.lines.favorite || '—'} />
                 {(d.lines.opening_spread == null) && (
                   <Unavailable>Opening lines not yet available</Unavailable>
