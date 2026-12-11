@@ -585,6 +585,54 @@ def optimize(request: OptimizeRequest):
         import traceback; traceback.print_exc()
         raise HTTPException(status_code=500, detail=f"{type(e).__name__}: {e}")
 
+def _load_season_df(target_year, current_year, data):
+    """The full-season wide dataframe for a year (reused by optimize + detail)."""
+    if target_year == current_year:
+        return data["sim_df"]
+    import glob as _glob
+    files = _glob.glob(os.path.join(
+        DATA_DIR,
+        f"nfl-power-ratings/final_data/{target_year}_final_data/"
+        f"Season_{target_year}_Through_Week_*_Final_Data.csv"))
+    if not files:
+        raise FileNotFoundError(f"No season data for {target_year}")
+    def wk(p):
+        try:
+            return int(os.path.basename(p).split("_Week_")[1].split("_Final")[0])
+        except (IndexError, ValueError):
+            return 0
+    return pd.read_csv(max(files, key=wk))
+
+
+@app.get("/api/game-detail")
+def game_detail(team: str, week: int, year: int = 0, contest: str = "circa"):
+    """Detailed game card for a single (year, week, team) in the optimizer results.
+
+    Reuses the same season data the optimizer runs on and assembles lines, model
+    projections, the bet recommendation + projected game script, derived
+    situational spots, and weather. Injuries / opening lines / historical splits
+    are null in Phase 1 and the UI shows them as unavailable."""
+    try:
+        from api.game_detail import build_game_detail
+        data = load_current_data(DATA_DIR)
+        current_year = data["target_year"]
+        target_year = year or current_year
+        sim_df = _load_season_df(target_year, current_year, data)
+        detail = build_game_detail(sim_df, target_year, week, team, contest=contest)
+        if detail is None:
+            raise HTTPException(status_code=404,
+                                detail=f"No game for {team} in week {week} ({target_year})")
+        return JSONResponse(content=sanitize(detail))
+    except HTTPException:
+        raise
+    except FileNotFoundError as e:
+        import traceback; traceback.print_exc()
+        raise HTTPException(status_code=404, detail=str(e))
+    except Exception as e:
+        import traceback; traceback.print_exc()
+        raise HTTPException(status_code=500, detail=f"{type(e).__name__}: {e}")
+
+
 def _backfill_mp_ratings(df, ratings_dir, week, year):
     """Fill blank MP_Rating from the most recent prior week's blended file.
 
