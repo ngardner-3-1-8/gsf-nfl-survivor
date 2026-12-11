@@ -132,6 +132,8 @@ export default function OptimizerView() {
             loading={loading}
             error={error}
             allPickPcts={allPickPcts}
+            year={selectedYear}
+            contest="circa"
           />
         </div>
       </div>
