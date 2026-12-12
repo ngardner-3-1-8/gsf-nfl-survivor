@@ -387,7 +387,7 @@ EV,Win %,Pick %,Team,Opponent,Future Value (Stars),Year,Week
 0.22,8.4%,0.1%,MIA,DEN,0.0,2026,Week 13
 1.18,90.7%,33.4%,CHI,MIA,0.5,2026,Week 14
 1.07,78.5%,7.6%,SEA,NYG,2.0,2026,Week 14
-1.06,80.0%,14.5%,DET,TEN,1.0,2026,Week 14
+1.06,80.2%,14.5%,DET,TEN,0.5,2026,Week 14
 1.01,72.1%,0.3%,JAX,PIT,2.0,2026,Week 14
 0.96,69.1%,1.0%,SF,LAR,5.0,2026,Week 14
 0.95,68.2%,1.4%,MIN,NE,1.0,2026,Week 14
@@ -397,12 +397,12 @@ EV,Win %,Pick %,Team,Opponent,Future Value (Stars),Year,Week
 0.81,60.2%,6.9%,LV,LAC,0.5,2026,Week 14
 0.80,58.8%,3.6%,DEN,NYJ,1.5,2026,Week 14
 0.80,60.9%,9.3%,CLE,ATL,0.5,2026,Week 14
-0.79,56.6%,0.2%,KC,CIN,3.0,2026,Week 14
+0.79,56.7%,0.2%,KC,CIN,3.5,2026,Week 14
 0.79,56.6%,0.3%,BUF,GB,2.0,2026,Week 14
-0.78,55.6%,0.3%,BAL,TB,0.5,2026,Week 14
-0.62,44.4%,0.1%,TB,BAL,0.5,2026,Week 14
+0.78,55.4%,0.3%,BAL,TB,0.5,2026,Week 14
+0.63,44.6%,0.1%,TB,BAL,0.5,2026,Week 14
 0.61,43.4%,0.0%,GB,BUF,2.5,2026,Week 14
-0.61,43.4%,0.1%,CIN,KC,2.5,2026,Week 14
+0.61,43.3%,0.1%,CIN,KC,2.5,2026,Week 14
 0.60,39.1%,0.1%,ATL,CLE,0.0,2026,Week 14
 0.60,41.2%,0.0%,NYJ,DEN,0.5,2026,Week 14
 0.59,39.8%,0.1%,LAC,LV,0.0,2026,Week 14
@@ -412,6 +412,6 @@ EV,Win %,Pick %,Team,Opponent,Future Value (Stars),Year,Week
 0.45,31.8%,0.1%,NE,MIN,0.0,2026,Week 14
 0.44,30.9%,0.0%,LAR,SF,1.0,2026,Week 14
 0.39,27.9%,0.1%,PIT,JAX,0.5,2026,Week 14
-0.34,20.0%,0.0%,TEN,DET,0.0,2026,Week 14
+0.34,19.8%,0.0%,TEN,DET,0.0,2026,Week 14
 0.33,21.5%,0.0%,NYG,SEA,0.5,2026,Week 14
 0.23,9.3%,0.0%,MIA,CHI,0.0,2026,Week 14
