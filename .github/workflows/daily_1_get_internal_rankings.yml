@@ -7,7 +7,7 @@ on:
   # run every day instead, change '3-6' to '*'. Daily 1 is the head of the
   # daily cascade (1 -> 2 -> 3 -> 4 -> 5).
   schedule:
-    - cron: '0 9 * * 3-6'
+    - cron: '0 11 * * 3-6'
   # Also runs whenever a week's MP ratings file is uploaded to main (a single
   # atomic commit, so this run always sees the complete file).
   push:
