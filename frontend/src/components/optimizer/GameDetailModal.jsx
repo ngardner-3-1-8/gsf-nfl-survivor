@@ -48,6 +48,14 @@ function Unavailable({ children }) {
 }
 
 const STATUS_TONE = {
+  IR: 'text-red-500',
+  'IR-R': 'text-red-400',
+  PUP: 'text-red-400',
+  NFI: 'text-red-400',
+  SUS: 'text-purple-400',
+  EXE: 'text-purple-400',
+  DNR: 'text-purple-400',
+  Reserve: 'text-red-400',
   Out: 'text-red-400',
   Doubtful: 'text-orange-400',
   Questionable: 'text-yellow-400',
@@ -61,7 +69,7 @@ function InjuryList({ label, data }) {
         <span className="text-xs font-medium text-gray-300">{label}</span>
         {data && (
           <span className="text-xs text-gray-500">
-            {data.out_doubtful} out/dbt · {data.questionable} quest.
+            {data.reserve ? `${data.reserve} IR/res · ` : ''}{data.out_doubtful} out/dbt · {data.questionable} quest.
           </span>
         )}
       </div>
