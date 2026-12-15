@@ -134,10 +134,18 @@ def derive_context(df, sched, row, team, is_home, opponent, team_name, opp_name)
         pgid = _parse_gid(df.loc[prev_idx[1]].get("Game ID"))
         back_to_back_road = bool(pgid and pgid[2] == team)   # team was away
 
+    # Coming off an OT game (previous game went to overtime)
+    coming_off_ot = False
+    if prev_idx is not None:
+        coming_off_ot = _num(df.loc[prev_idx[1]].get("Game Went to OT")) == 1
+
     side = "Home" if is_home else "Away"
     short_rest = _yes(row.get(f"{side} Team Short Rest"))
     divisional = _yes(row.get("Divisional Matchup?")) or _num(row.get("Divisional Matchup Boolean")) == 1
     thursday = _yes(row.get("Thursday Night Game")) or str(row.get("Day of Week")).strip() == "Thursday"
+    primetime = _yes(row.get("Primetime"))
+    dome_raw = row.get("Dome")
+    dome = None if (dome_raw is None or (isinstance(dome_raw, float) and pd.isna(dome_raw))) else _yes(dome_raw)
 
     favorite = (str(row.get("Sportsbook Favorite")).strip()
                 if row.get("Sportsbook Favorite") is not None else None)
@@ -156,6 +164,9 @@ def derive_context(df, sched, row, team, is_home, opponent, team_name, opp_name)
         "back_to_back_road": back_to_back_road,
         "divisional": bool(divisional),
         "thursday": bool(thursday),
+        "coming_off_ot": coming_off_ot,
+        "primetime": primetime,
+        "dome": dome,
     }
 
 
