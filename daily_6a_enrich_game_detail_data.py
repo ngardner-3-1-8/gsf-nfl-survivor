@@ -138,6 +138,38 @@ def build_injury_index(year):
     return index
 
 
+def build_schedule_index(year):
+    """{game_id: {"ot": 0/1/None, "primetime": bool/None}} from nflreadpy
+    schedules. Game IDs match the season files' 'Game ID' exactly."""
+    try:
+        import nflreadpy as nfl
+    except ImportError:
+        return {}
+    try:
+        sch = nfl.load_schedules(seasons=[year])
+    except Exception as e:
+        print(f"  [schedule] load_schedules({year}) failed: {e} — skipping OT/primetime.")
+        return {}
+    if sch is None or sch.height == 0:
+        return {}
+    cols = [c for c in ["game_id", "overtime", "gametime", "weekday"] if c in sch.columns]
+    idx = {}
+    for r in sch.select(cols).to_dicts():
+        gt = str(r.get("gametime") or "")
+        primetime = None
+        if ":" in gt:
+            try:
+                hour = int(gt.split(":")[0])
+                primetime = hour >= 19   # 7pm+ ET kickoff = primetime (SNF/MNF/TNF)
+            except ValueError:
+                primetime = None
+        ot = r.get("overtime")
+        idx[r["game_id"]] = {"ot": (int(ot) if ot is not None else None),
+                             "primetime": primetime}
+    print(f"  [schedule] indexed {len(idx)} games for {year} (OT + primetime).")
+    return idx
+
+
 def build_reserve_index(year):
     """Reserve-tier players (IR, PUP, NFI, suspended, exempt, DNR) from weekly
     rosters.
@@ -360,6 +392,7 @@ def fetch_forecast(lat, lon, date_str):
 def enrich_df(df, year, api_key, do_weather=True):
     inj_index = build_injury_index(year)
     res_by_week, res_latest = build_reserve_index(year)
+    sched_index = build_schedule_index(year)
     opening = build_opening_lines(df, year, api_key)
 
     # Pre-create columns so partial fills still produce a consistent schema.
@@ -372,6 +405,7 @@ def enrich_df(df, year, api_key, do_weather=True):
         "Opening Home Moneyline", "Opening Away Moneyline",
         "Forecast Temperature", "Forecast Wind", "Forecast Precipitation",
         "Weather Is Forecast",
+        "Game Went to OT", "Primetime",
     ]
     # Create all missing columns at once (object dtype so string injury JSON and
     # numeric fills coexist without pandas float-coercion errors; CSV round-trips
@@ -410,6 +444,14 @@ def enrich_df(df, year, api_key, do_weather=True):
         df.at[i, "Home Team Questionable Count"] = h_q
         df.at[i, "Away Team Reserve Count"] = a_res
         df.at[i, "Home Team Reserve Count"] = h_res
+
+        # Overtime + primetime (from the schedule index, keyed by Game ID)
+        sc = sched_index.get(str(row.get("Game ID")))
+        if sc is not None:
+            if sc.get("ot") is not None:
+                df.at[i, "Game Went to OT"] = sc["ot"]
+            if sc.get("primetime") is not None:
+                df.at[i, "Primetime"] = sc["primetime"]
 
         # Opening lines
         od = opening.get(str(row.get("Game ID")))
