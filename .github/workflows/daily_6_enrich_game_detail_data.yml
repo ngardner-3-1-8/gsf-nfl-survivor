@@ -1,0 +1,104 @@
+name: Daily 6 Enrich Game Detail Data
+
+on:
+  # Tail of the daily cascade. Started by Daily 5's hand-off (gh workflow run)
+  # once the reblended sim + the whole-season Live Schedule have been committed.
+  # Daily 6 layers the game-detail card's Phase-2 data onto the Live Schedule
+  # (and the newest cumulative season file): injuries + IR/reserve/suspended
+  # designations (nflreadpy), opening lines (The Odds API history, cached), and
+  # a fresh weather forecast for upcoming outdoor games (open-meteo). Because
+  # these columns must be in the data Railway serves, Daily 6 -- not Daily 5 --
+  # now fires the single Railway deploy at the very end of the run.
+  #
+  # To wire it in, change Daily 5's final "Trigger a single Railway deploy" step
+  # to hand off to this workflow instead (see the note in the delivery message).
+  workflow_dispatch:
+    inputs:
+      year:
+        description: 'Season year to enrich (blank = auto-detect from live_schedule_*.csv)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write   # to commit the enriched CSVs + opening-lines cache back
+
+jobs:
+  enrich-game-detail:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - name: Install Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+          # enrich_game_detail_data.py only needs these; no Selenium/Chrome.
+          pip install pandas numpy requests nflreadpy polars pyarrow
+
+      - name: Detect season year
+        id: year
+        # Prefer the manual input; otherwise take the highest-numbered
+        # live_schedule_<year>.csv in the repo (robust in January, when the
+        # calendar year and the NFL season year diverge).
+        run: |
+          if [ -n "${{ inputs.year }}" ]; then
+            year="${{ inputs.year }}"
+          else
+            year=$(ls nfl-power-ratings/live_schedule_*.csv 2>/dev/null \
+              | sed -E 's/.*live_schedule_([0-9]+)\.csv/\1/' | sort -n | tail -1)
+          fi
+          if [ -z "$year" ]; then
+            echo "::error::Could not determine the season year (no live_schedule_*.csv found)."
+            exit 1
+          fi
+          echo "Enriching season year: $year"
+          echo "year=$year" >> "$GITHUB_OUTPUT"
+
+      - name: Run Daily 6 Enrich Game Detail Data
+        env:
+          # Opening lines are skipped (left blank) if this secret is unset.
+          ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
+        run: |
+          python enrich_game_detail_data.py --year ${{ steps.year.outputs.year }}
+
+      - name: Commit and Push Enriched Data
+        # Writes the new game-detail columns back onto live_schedule_<year>.csv
+        # and the newest cumulative season file, plus the opening-lines cache so
+        # historical Odds API snapshots are only ever fetched once per game.
+        run: |
+          git config --global user.name 'GitHub Action'
+          git config --global user.email 'action@github.com'
+          git add nfl-power-ratings/*.csv
+          git add nfl-power-ratings/final_data/*/Season_*_Final_Data.csv || true
+          git add nfl-power-ratings/game_detail_cache/*.csv || true
+          git diff --cached --quiet || (git commit -m "Enrich game-detail data: injuries/reserve, opening lines, forecast (daily_6)" && git push)
+
+      - name: Trigger a single Railway deploy
+        if: success()
+        # The run's data -- now including the game-detail enrichment -- is fully
+        # committed. Touch the dedicated trigger file and push it as the final
+        # commit so Railway (watching ONLY railway-deploy-trigger.txt) performs
+        # exactly one deploy per run, on the complete, finished data.
+        run: |
+          git config --global user.name 'GitHub Action'
+          git config --global user.email 'action@github.com'
+          date -u +"%Y-%m-%dT%H:%M:%SZ" > railway-deploy-trigger.txt
+          git add railway-deploy-trigger.txt
+          git commit -m "Deploy trigger: Railway (end of daily cascade)"
+          n=0
+          until [ "$n" -ge 5 ]; do
+            if git push; then echo "Pushed Railway deploy trigger."; exit 0; fi
+            n=$((n + 1))
+            echo "Push attempt $n failed; re-syncing and retrying in $((n * 15))s..."
+            git pull --rebase --autostash origin main || true
+            sleep $((n * 15))
+          done
+          echo "::error::Could not push the Railway deploy trigger after $n attempts."
+          exit 1
