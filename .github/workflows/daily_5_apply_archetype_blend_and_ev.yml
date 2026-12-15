@@ -16,7 +16,7 @@ on:
 
 permissions:
   contents: write   # to commit the reblended sim file / EV back
-  actions: read     # to download Daily 4's estimates artifact
+  actions: write    # read: download Daily 4's artifact; write: hand off to Daily 6
 
 jobs:
   apply-blend-and-ev:
@@ -94,28 +94,20 @@ jobs:
           git add nfl-power-ratings/*.csv circa-survivor-ev/*_team_ev_week_*.csv
           git diff --cached --quiet || (git commit -m "Apply archetype blend + recompute EV (daily_5)" && git push)
 
-      - name: Trigger a single Railway deploy
+      - name: Hand off to Daily 6
         if: success()
-        # The whole run's data is now committed. Touch ONE dedicated trigger
-        # file and push it as the final commit. Point Railway's watch path at
-        # ONLY this file (railway-deploy-trigger.txt), so Daily 1-4 and the
-        # weekly steps push data WITHOUT redeploying, and just this one push --
-        # whose commit contains the complete, finished data -- triggers exactly
-        # one Railway deploy per run. Ends the mid-run redeploy thrashing that
-        # was restarting the API and breaking requests mid-flight.
+        # Daily 6 enriches the just-built Live Schedule with the game-detail
+        # data (injuries/reserve, opening lines, forecast) and THEN fires the
+        # single Railway deploy, so the deployed data includes the enrichment.
+        # The Railway deploy trigger moved from here to the end of Daily 6.
+        env:
+          GH_TOKEN: ${{ secrets.PIPELINE_PAT || github.token }}
         run: |
-          git config --global user.name 'GitHub Action'
-          git config --global user.email 'action@github.com'
-          date -u +"%Y-%m-%dT%H:%M:%SZ" > railway-deploy-trigger.txt
-          git add railway-deploy-trigger.txt
-          git commit -m "Deploy trigger: Railway (end of daily cascade)"
-          n=0
-          until [ "$n" -ge 5 ]; do
-            if git push; then echo "Pushed Railway deploy trigger."; exit 0; fi
-            n=$((n + 1))
-            echo "Push attempt $n failed; re-syncing and retrying in $((n * 15))s..."
-            git pull --rebase --autostash origin main || true
-            sleep $((n * 15))
+          for i in 1 2 3 4 5; do
+            if gh workflow run daily_6_enrich_game_detail.yml --ref main -R ${{ github.repository }}; then
+              echo "Dispatched Daily 6 (attempt $i)."; exit 0
+            fi
+            echo "Dispatch failed (attempt $i; often a transient GitHub 500) — retrying in $((i*15))s..."
+            sleep $((i*15))
           done
-          echo "::error::Could not push the Railway deploy trigger after $n attempts."
-          exit 1
+          echo "::error::Could not dispatch Daily 6 after 5 attempts (check githubstatus.com, then Run workflow on it manually)."; exit 1
