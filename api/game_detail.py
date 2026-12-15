@@ -294,6 +294,7 @@ def build_game_detail(df, year, week, team, contest="circa"):
         return {
             "out_doubtful": int(_num(g(f"{sd} Team Injury Count")) or 0),
             "questionable": int(_num(g(f"{sd} Team Questionable Count")) or 0),
+            "reserve": int(_num(g(f"{sd} Team Reserve Count")) or 0),
             "players": players,
         }
 
