@@ -279,6 +279,8 @@ def build_game_detail(df, year, week, team, contest="circa"):
                               and str(prev_t.get("Away Team")) == team),
         "off_bye": _off_bye(prev_t),
         "opponent_off_bye": _off_bye(prev_o),
+        "coming_off_ot": (prev_t is not None and _num(prev_t.get("Game Went to OT")) == 1),
+        "primetime": _yes(g("Primetime")),
         "coming_off": {**_loss_flags(prev_t, team), "opponent": prev_opp},
         "opponent_coming_off": {**_loss_flags(prev_o, opp), "opponent": (_opponent(prev_o, opp) if prev_o is not None else None)},
         "look_ahead": look_ahead,
@@ -341,6 +343,9 @@ def build_game_detail(df, year, week, team, contest="circa"):
         "back_to_back_road": situational["back_to_back_road"],
         "divisional": situational["divisional"],
         "thursday": situational["day"] == "Thursday",
+        "coming_off_ot": situational["coming_off_ot"],
+        "primetime": situational["primetime"],
+        "dome": bool(weather["dome"]) if weather["dome"] is not None else None,
     }
     splits = _splits()
     historical = (hs.lookup(splits, hs.active_buckets(ctx), team_abbr)
@@ -350,9 +355,10 @@ def build_game_detail(df, year, week, team, contest="circa"):
     # ── Starting QB's weather splits vs his baseline (Phase 3 add-on). Derive
     #    this game's conditions from the (forecast) weather shown above. ──
     qb_data = _qb_splits()
-    qb_conditions = qbw.weather_conditions(
+    qb_conditions = (qbw.weather_conditions(
         weather["temperature"], weather["wind"], weather["precipitation"],
         bool(weather["dome"]))
+        + qbw.rest_conditions(situational["short_rest"], situational["off_bye"]))
     qb_weather_block = (qbw.lookup_qb(qb_data, _str(g(f"{side}_Starting_QB")), qb_conditions)
                         if qb_data else None)
 
