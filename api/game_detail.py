@@ -13,6 +13,8 @@ Phase 2 (injuries, opening lines, weather forecast) and Phase 3 (historical
 situational splits) attach to the `injuries`, `opening_lines` and
 `historical_splits` keys, which are None here.
 """
+import json
+
 import numpy as np
 import pandas as pd
 
@@ -152,11 +154,18 @@ def build_game_detail(df, year, week, team, contest="circa"):
         "fair_moneyline": _prob_to_ml(fair_prob),
         "vig": vig,
         "favorite": favorite,
-        # Phase 2:
-        "opening_spread": None,
-        "opening_total": None,
-        "opening_moneyline": None,
     }
+    # ── Opening lines (Phase 2). Opening Home Spread is the home team's line in
+    #    standard convention; orient to the picked team. Null if not gathered. ──
+    open_home_spread = _num(g("Opening Home Spread"))
+    if open_home_spread is not None:
+        team_open = open_home_spread if is_home else -open_home_spread
+        detail_lines["opening_spread"] = _half(team_open)
+    else:
+        detail_lines["opening_spread"] = None
+    detail_lines["opening_total"] = _half(_num(g("Opening Total")))
+    detail_lines["opening_moneyline"] = _num(
+        g("Opening Home Moneyline") if is_home else g("Opening Away Moneyline"))
 
     # ── Model projections + projected game script ──
     # Sim_Spread_Mean is the HOME team's spread (favorite negative), so the home
@@ -254,14 +263,45 @@ def build_game_detail(df, year, week, team, contest="circa"):
         "look_ahead": look_ahead,
     }
 
-    # ── Weather (actual for completed games; for upcoming it's stadium/forecast) ──
+    # ── Weather. For completed games use the recorded values; for upcoming games
+    #    prefer the enrichment's fresh forecast (Forecast* columns) when present,
+    #    falling back to whatever daily_2 wrote. ──
     completed = _num(g("Home Team Points")) is not None
+    is_forecast = _yes(g("Weather Is Forecast")) or (not completed)
+    fc_temp = _num(g("Forecast Temperature"))
+    use_fc = is_forecast and fc_temp is not None
     weather = {
-        "temperature": _num(g("Temperature")),
-        "wind": _num(g("Wind")),
-        "precipitation": _num(g("Precipitation")),
+        "temperature": fc_temp if use_fc else _num(g("Temperature")),
+        "wind": _num(g("Forecast Wind")) if use_fc else _num(g("Wind")),
+        "precipitation": _num(g("Forecast Precipitation")) if use_fc else _num(g("Precipitation")),
         "dome": bool(_yes(g("Dome"))) if _str(g("Dome")) is not None else None,
-        "is_forecast": (not completed),
+        "is_forecast": is_forecast,
+    }
+
+    # ── Injuries (Phase 2). None if the data was never gathered (old files);
+    #    otherwise a per-side report (possibly empty = "none reported"). ──
+    def _team_injuries(sd):
+        col = f"{sd} Team Injuries"
+        if col not in row.index:
+            return None
+        raw = g(col)
+        players = []
+        if _str(raw) is not None:
+            try:
+                players = json.loads(raw)
+            except (ValueError, TypeError):
+                players = []
+        return {
+            "out_doubtful": int(_num(g(f"{sd} Team Injury Count")) or 0),
+            "questionable": int(_num(g(f"{sd} Team Questionable Count")) or 0),
+            "players": players,
+        }
+
+    team_inj = _team_injuries(side)
+    injuries = None if team_inj is None else {
+        "available": True,
+        "team": team_inj,
+        "opponent": _team_injuries(oside),
     }
 
     return {
@@ -281,7 +321,7 @@ def build_game_detail(df, year, week, team, contest="circa"):
         "recommendation": rec,
         "situational": situational,
         "weather": weather,
-        # Later phases — None so the UI renders "unavailable" gracefully.
-        "injuries": None,
+        "injuries": injuries,
+        # Phase 3 — None so the UI renders "unavailable" gracefully.
         "historical_splits": None,
     }
