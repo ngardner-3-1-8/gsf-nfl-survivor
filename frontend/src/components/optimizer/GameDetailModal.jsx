@@ -94,6 +94,60 @@ function InjuryList({ label, data }) {
   )
 }
 
+// One historical-record cell: "12-8 · 60%" (pct tinted when meaningful).
+function Rec({ w, l, pct }) {
+  if (w == null) return <span className="text-gray-600">—</span>
+  const tone = pct == null ? 'text-gray-400'
+    : pct >= 0.55 ? 'text-green-400'
+    : pct <= 0.45 ? 'text-red-400' : 'text-gray-300'
+  return (
+    <span className={tone}>
+      {w}-{l}{pct != null ? ` · ${Math.round(pct * 100)}%` : ''}
+    </span>
+  )
+}
+
+function SplitRow({ scope, rec }) {
+  if (!rec) {
+    return (
+      <tr className="text-gray-600">
+        <td className="pr-2 py-0.5">{scope}</td>
+        <td colSpan={3} className="text-center italic">no games</td>
+      </tr>
+    )
+  }
+  return (
+    <tr>
+      <td className="pr-2 py-0.5 text-gray-400">{scope} <span className="text-gray-600">(n={rec.n})</span></td>
+      <td className="px-1 text-right font-mono"><Rec w={rec.ats.w} l={rec.ats.l} pct={rec.ats.pct} /></td>
+      <td className="px-1 text-right font-mono"><Rec w={rec.total.o} l={rec.total.u} pct={rec.total.over_pct} /></td>
+      <td className="px-1 text-right font-mono"><Rec w={rec.su.w} l={rec.su.l} pct={rec.su.pct} /></td>
+    </tr>
+  )
+}
+
+function SplitBlock({ block, team }) {
+  return (
+    <div>
+      <div className="text-xs font-medium text-gray-300 mb-0.5">{block.label}</div>
+      <table className="w-full text-[11px]">
+        <thead>
+          <tr className="text-gray-600">
+            <th className="text-left font-normal pr-2"> </th>
+            <th className="font-normal px-1 text-right">ATS</th>
+            <th className="font-normal px-1 text-right">O/U</th>
+            <th className="font-normal px-1 text-right">SU</th>
+          </tr>
+        </thead>
+        <tbody>
+          <SplitRow scope="League" rec={block.league} />
+          <SplitRow scope={team} rec={block.team} />
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
 export default function GameDetailModal({ team, week, year, contest, onClose }) {
   const [detail, setDetail] = useState(null)
   const [error, setError] = useState(null)
@@ -280,9 +334,23 @@ export default function GameDetailModal({ team, week, year, contest, onClose }) 
                 )}
               </Section>
 
-              {/* Historical situational splits — Phase 3 */}
+              {/* Historical situational splits */}
               <Section title="Historical Situational Record">
-                <Unavailable>Historical ATS / O-U / SU splits coming soon.</Unavailable>
+                {!d.historical_splits ? (
+                  <Unavailable>Historical splits not available for this game.</Unavailable>
+                ) : (
+                  <div className="flex flex-col gap-3">
+                    {d.historical_splits.map((b) => (
+                      <SplitBlock key={b.key} block={b} team={d.team} />
+                    ))}
+                    {d.historical_meta && (
+                      <p className="text-[10px] text-gray-600 italic">
+                        Since {d.historical_meta.seasons?.[0]} · through {d.historical_meta.through}.
+                        ATS/SU shown as W-L; O/U as Over-Under.
+                      </p>
+                    )}
+                  </div>
+                )}
               </Section>
             </>
           )}
