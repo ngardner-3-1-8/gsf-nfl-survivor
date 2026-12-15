@@ -66,7 +66,14 @@ jobs:
           # Opening lines are skipped (left blank) if this secret is unset.
           ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
         run: |
-          python enrich_game_detail_data.py --year ${{ steps.year.outputs.year }}
+          python daily_6a_enrich_game_detail_data.py --year ${{ steps.year.outputs.year }}
+
+      - name: Build historical situational splits (2020+)
+        # Recompute the league-wide + team-specific ATS / O-U / SU records the
+        # card shows for each situational spot. Cheap (a few thousand team-games);
+        # output nfl-power-ratings/game_detail_cache/historical_splits.json.
+        run: |
+          python daily_6b_build_historical_splits.py
 
       - name: Commit and Push Enriched Data
         # Writes the new game-detail columns back onto live_schedule_<year>.csv
@@ -78,6 +85,7 @@ jobs:
           git add nfl-power-ratings/*.csv
           git add nfl-power-ratings/final_data/*/Season_*_Final_Data.csv || true
           git add nfl-power-ratings/game_detail_cache/*.csv || true
+          git add nfl-power-ratings/game_detail_cache/*.json || true
           git diff --cached --quiet || (git commit -m "Enrich game-detail data: injuries/reserve, opening lines, forecast (daily_6)" && git push)
 
       - name: Trigger a single Railway deploy
