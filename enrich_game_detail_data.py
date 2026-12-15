@@ -1,0 +1,495 @@
+"""
+enrich_game_detail_data.py — Phase 2 data for the optimizer game-detail card.
+
+Adds three families of columns to the whole-season files the game-detail
+endpoint reads — nfl-power-ratings/live_schedule_{year}.csv and the cumulative
+nfl-power-ratings/final_data/{year}_final_data/Season_{year}_Through_Week_*_Final_Data.csv
+— WITHOUT touching the daily_2 simulation:
+
+  • Injuries         — nflreadpy load_injuries(), aggregated per team per week
+  • Opening lines    — The Odds API historical snapshot (cached per game)
+  • Weather forecast — open-meteo forecast for upcoming outdoor games (<=16 days),
+                       written to Forecast* columns + a "Weather Is Forecast" flag
+
+Design principles:
+  - Additive: only new columns are written; existing columns are untouched
+    (weather forecast goes to NEW Forecast* columns, never over daily_2's values).
+  - Graceful: a source that is unavailable (no API key, a future week with no
+    injury report yet, a network error) simply leaves its columns blank, and the
+    card renders "unavailable".
+  - Idempotent + cheap: opening lines are cached to disk (they never change once
+    a game has opened), so re-runs don't re-spend Odds API credits.
+
+Run as a pipeline step AFTER the live schedule is built (i.e. after daily_5b):
+    python enrich_game_detail_data.py --year 2026
+    python enrich_game_detail_data.py --file path/to/any_season_file.csv
+
+Env:
+    ODDS_API_KEY   optional; opening lines are skipped (left blank) if unset.
+"""
+import argparse
+import glob
+import json
+import os
+from datetime import datetime, timedelta, timezone
+
+import numpy as np
+import pandas as pd
+
+DATA_DIR = os.path.join("nfl-power-ratings")
+CACHE_DIR = os.path.join(DATA_DIR, "game_detail_cache")
+
+# nflreadpy / Game ID abbreviations -> full team names (to match Odds API events).
+ABBR_TO_NAME = {
+    "ARI": "Arizona Cardinals", "ATL": "Atlanta Falcons", "BAL": "Baltimore Ravens",
+    "BUF": "Buffalo Bills", "CAR": "Carolina Panthers", "CHI": "Chicago Bears",
+    "CIN": "Cincinnati Bengals", "CLE": "Cleveland Browns", "DAL": "Dallas Cowboys",
+    "DEN": "Denver Broncos", "DET": "Detroit Lions", "GB": "Green Bay Packers",
+    "HOU": "Houston Texans", "IND": "Indianapolis Colts", "JAX": "Jacksonville Jaguars",
+    "KC": "Kansas City Chiefs", "LV": "Las Vegas Raiders", "LAC": "Los Angeles Chargers",
+    "LA": "Los Angeles Rams", "MIA": "Miami Dolphins", "MIN": "Minnesota Vikings",
+    "NE": "New England Patriots", "NO": "New Orleans Saints", "NYG": "New York Giants",
+    "NYJ": "New York Jets", "PHI": "Philadelphia Eagles", "PIT": "Pittsburgh Steelers",
+    "SF": "San Francisco 49ers", "SEA": "Seattle Seahawks", "TB": "Tampa Bay Buccaneers",
+    "TEN": "Tennessee Titans", "WAS": "Washington Commanders",
+}
+
+# Weekly injury-report statuses that matter (from load_injuries).
+INJURY_STATUSES = ["Out", "Doubtful", "Questionable"]
+
+# Roster designations that make a player unavailable — the "reserve" tier, a
+# step more severe than the weekly game-status report. These come from the
+# weekly roster status (RES = reserve lists, EXE/E01 = commissioner exempt /
+# suspended). Map the NFL transaction codes to a readable label; default
+# "Reserve". Covers IR, PUP, NFI, suspensions, did-not-report and exempt.
+RESERVE_STATUSES = ["RES", "EXE", "E01"]
+RES_CODE_LABELS = {
+    "R01": "IR",        # Reserve/Injured
+    "R48": "IR",        # Reserve/Injured (variant)
+    "R40": "IR-R",      # Reserve/Injured – designated for return
+    "R04": "PUP",       # Reserve/Physically Unable to Perform
+    "R05": "NFI",       # Reserve/Non-Football Injury
+    "R27": "SUS",       # Reserve/Suspended
+    "R23": "SUS",       # Reserve/Suspended
+    "R06": "DNR",       # Reserve/Did Not Report
+    "E01": "EXE",       # Commissioner Exempt list
+    "E02": "EXE",       # Commissioner Exempt list (permission / suspension)
+}
+# Every label that counts as "reserve / unavailable" (plus the generic default).
+RESERVE_LABELS = set(RES_CODE_LABELS.values()) | {"Reserve"}
+
+# Combined sort order across reserve + report tiers, most severe first.
+STATUS_ORDER = {
+    "IR": 0, "IR-R": 0,
+    "PUP": 1, "NFI": 1, "SUS": 1, "EXE": 1, "DNR": 1, "Reserve": 1,
+    "Out": 2, "Doubtful": 3, "Questionable": 4,
+}
+
+
+# ──────────────────────────────────────────────────────────────────────────
+# Helpers
+# ──────────────────────────────────────────────────────────────────────────
+def _parse_game_id(gid):
+    """'2026_07_MIA_NYJ' -> (2026, 7, 'MIA', 'NYJ'); None on anything unexpected."""
+    try:
+        y, w, away, home = str(gid).split("_")
+        return int(y), int(w), away, home
+    except (ValueError, AttributeError):
+        return None
+
+
+def _completed(row):
+    return pd.notna(row.get("Home Team Points")) and pd.notna(row.get("Away Team Points"))
+
+
+# ──────────────────────────────────────────────────────────────────────────
+# 1) INJURIES  (nflreadpy)
+# ──────────────────────────────────────────────────────────────────────────
+def build_injury_index(year):
+    """{(nfl_week, team_abbr): [ {name,pos,status,injury}, ... severe-first ]}."""
+    try:
+        import nflreadpy as nfl
+        import polars as pl
+    except ImportError:
+        print("  [injuries] nflreadpy/polars not installed — skipping.")
+        return {}
+    try:
+        inj = nfl.load_injuries(seasons=[year])
+    except Exception as e:
+        print(f"  [injuries] load_injuries({year}) failed: {e} — skipping.")
+        return {}
+    if inj is None or inj.height == 0:
+        print(f"  [injuries] no injury rows for {year} yet — leaving blank.")
+        return {}
+
+    # Only designated game-status rows (Out / Doubtful / Questionable).
+    import polars as pl
+    inj = inj.filter(pl.col("report_status").is_in(INJURY_STATUSES))
+    index = {}
+    for r in inj.to_dicts():
+        key = (int(r["week"]), r["team"])
+        index.setdefault(key, []).append({
+            "name": r.get("full_name"),
+            "pos": r.get("position"),
+            "status": r.get("report_status"),
+            "injury": r.get("report_primary_injury"),
+        })
+    print(f"  [injuries] indexed {len(index)} team-weeks for {year}.")
+    return index
+
+
+def build_reserve_index(year):
+    """Reserve-tier players (IR, PUP, NFI, suspended, exempt, DNR) from weekly
+    rosters.
+
+    Returns (by_week, latest): by_week[(week, team)] -> [player,...]; latest[team]
+    -> [player,...] from that team's most recent week (these designations persist,
+    so they carry forward to upcoming games that have no roster row yet)."""
+    try:
+        import nflreadpy as nfl
+        import polars as pl
+    except ImportError:
+        return {}, {}
+    try:
+        rw = nfl.load_rosters_weekly(seasons=[year])
+    except Exception as e:
+        print(f"  [reserve] load_rosters_weekly({year}) failed: {e} — skipping.")
+        return {}, {}
+    if rw is None or rw.height == 0:
+        return {}, {}
+    import polars as pl
+    res = rw.filter(pl.col("status").is_in(RESERVE_STATUSES))
+    by_week, latest_wk = {}, {}
+    for r in res.to_dicts():
+        wk, team = int(r["week"]), r["team"]
+        player = {
+            "name": r.get("full_name"),
+            "pos": r.get("position"),
+            "status": RES_CODE_LABELS.get(r.get("status_description_abbr"), "Reserve"),
+            "injury": None,
+        }
+        by_week.setdefault((wk, team), []).append(player)
+        latest_wk[team] = max(latest_wk.get(team, 0), wk)
+    latest = {team: by_week.get((wk, team), []) for team, wk in latest_wk.items()}
+    print(f"  [reserve] indexed reserve/suspended lists for {len(latest)} teams "
+          f"through week {max(latest_wk.values()) if latest_wk else 0}.")
+    return by_week, latest
+
+
+def _injury_cols(players):
+    """Return (json, out_doubtful_count, questionable_count, reserve_count)."""
+    if not players:
+        return None, 0, 0, 0
+    out_doubtful = sum(1 for p in players if p["status"] in ("Out", "Doubtful"))
+    questionable = sum(1 for p in players if p["status"] == "Questionable")
+    reserve = sum(1 for p in players if p["status"] in RESERVE_LABELS)
+    return json.dumps(players), out_doubtful, questionable, reserve
+
+
+def _combine(ir_players, report_players):
+    """Merge IR + report lists, de-dupe by name (IR wins), sort most-severe first."""
+    seen, merged = set(), []
+    for p in list(ir_players) + list(report_players):
+        nm = p.get("name")
+        if nm in seen:
+            continue
+        seen.add(nm)
+        merged.append(p)
+    merged.sort(key=lambda p: (STATUS_ORDER.get(p["status"], 9), p["pos"] or "ZZ"))
+    return merged
+
+
+# ──────────────────────────────────────────────────────────────────────────
+# 2) OPENING LINES  (The Odds API historical snapshot, cached)
+# ──────────────────────────────────────────────────────────────────────────
+def _opening_cache_path(year):
+    return os.path.join(CACHE_DIR, f"opening_lines_{year}.csv")
+
+
+def load_opening_cache(year):
+    path = _opening_cache_path(year)
+    if os.path.exists(path):
+        try:
+            df = pd.read_csv(path)
+            return {str(r["Game ID"]): r for _, r in df.iterrows()}
+        except Exception:
+            return {}
+    return {}
+
+
+def save_opening_cache(year, cache):
+    if not cache:
+        return
+    os.makedirs(CACHE_DIR, exist_ok=True)
+    pd.DataFrame(list(cache.values())).to_csv(_opening_cache_path(year), index=False)
+
+
+def _avg_event_markets(event, home_name, away_name):
+    """Average spread/total/moneyline for one Odds API event across books.
+    Returns dict with opening_home_spread, opening_total, opening_home_ml,
+    opening_away_ml (any of which may be None)."""
+    home_spreads, totals, home_mls, away_mls = [], [], [], []
+    for bk in event.get("bookmakers", []):
+        for mk in bk.get("markets", []):
+            key = mk.get("key")
+            for oc in mk.get("outcomes", []):
+                nm, pt, price = oc.get("name"), oc.get("point"), oc.get("price")
+                if key == "spreads" and nm == home_name and pt is not None:
+                    home_spreads.append(pt)
+                elif key == "totals" and nm == "Over" and pt is not None:
+                    totals.append(pt)
+                elif key == "h2h" and price is not None:
+                    if nm == home_name:
+                        home_mls.append(price)
+                    elif nm == away_name:
+                        away_mls.append(price)
+    mean = lambda xs: round(float(np.mean(xs)), 4) if xs else None
+    return {
+        "Opening Home Spread": mean(home_spreads),
+        "Opening Total": mean(totals),
+        "Opening Home Moneyline": mean(home_mls),
+        "Opening Away Moneyline": mean(away_mls),
+    }
+
+
+def fetch_opening_line(game_id, kickoff_date, away_abbr, home_abbr, api_key):
+    """Query the historical snapshot ~6 days before kickoff (when next-week lines
+    typically open) and extract this game's lines. Returns a dict or None."""
+    import requests
+    try:
+        kd = datetime.strptime(str(kickoff_date)[:10], "%Y-%m-%d").replace(tzinfo=timezone.utc)
+    except (ValueError, TypeError):
+        return None
+    snap = (kd - timedelta(days=6)).replace(hour=18)  # ~Mon/Tue before the game
+    home_name, away_name = ABBR_TO_NAME.get(home_abbr), ABBR_TO_NAME.get(away_abbr)
+    url = "https://api.the-odds-api.com/v4/historical/sports/americanfootball_nfl/odds"
+    params = {
+        "apiKey": api_key, "regions": "us", "markets": "h2h,spreads,totals",
+        "oddsFormat": "american", "date": snap.strftime("%Y-%m-%dT%H:%M:%SZ"),
+    }
+    try:
+        r = requests.get(url, params=params, timeout=15)
+        if r.status_code != 200:
+            return None
+        payload = r.json()
+        events = payload.get("data", payload) if isinstance(payload, dict) else payload
+        for ev in events or []:
+            if ev.get("home_team") == home_name and ev.get("away_team") == away_name:
+                return _avg_event_markets(ev, home_name, away_name)
+    except Exception:
+        return None
+    return None
+
+
+def build_opening_lines(df, year, api_key):
+    """Return {Game ID: opening dict}, fetching only games not already cached."""
+    cache = load_opening_cache(year)
+    if not api_key:
+        if cache:
+            print(f"  [opening] no ODDS_API_KEY — using {len(cache)} cached only.")
+        else:
+            print("  [opening] no ODDS_API_KEY and no cache — leaving blank.")
+        return {k: v for k, v in cache.items()}
+
+    fetched = 0
+    for _, row in df.iterrows():
+        gid = str(row.get("Game ID"))
+        parsed = _parse_game_id(gid)
+        if parsed is None or gid in cache:
+            continue
+        # Only snapshot games whose open has already happened (kickoff - 6d <= now).
+        try:
+            kd = datetime.strptime(str(row.get("Date_x"))[:10], "%Y-%m-%d")
+        except (ValueError, TypeError):
+            continue
+        if (kd - timedelta(days=6)) > datetime.now():
+            continue
+        _, _, away_abbr, home_abbr = parsed
+        od = fetch_opening_line(gid, row.get("Date_x"), away_abbr, home_abbr, api_key)
+        if od:
+            od["Game ID"] = gid
+            cache[gid] = od
+            fetched += 1
+    if fetched:
+        save_opening_cache(year, cache)
+        print(f"  [opening] fetched {fetched} new; {len(cache)} cached total.")
+    else:
+        print(f"  [opening] nothing new to fetch; {len(cache)} cached.")
+    return {k: v for k, v in cache.items()}
+
+
+# ──────────────────────────────────────────────────────────────────────────
+# 3) WEATHER FORECAST  (open-meteo, upcoming outdoor games only)
+# ──────────────────────────────────────────────────────────────────────────
+def fetch_forecast(lat, lon, date_str):
+    """Open-meteo forecast for a game date within ~16 days. (wind, precip, temp)
+    averaged over the afternoon window, or None if out of range / unavailable."""
+    import requests
+    try:
+        clean = str(date_str)[:10]
+        days_out = (datetime.strptime(clean, "%Y-%m-%d") - datetime.now()).days
+    except (ValueError, TypeError):
+        return None
+    if days_out < 0 or days_out > 16:
+        return None   # open-meteo forecast only reaches ~16 days ahead
+    url = "https://api.open-meteo.com/v1/forecast"
+    params = {
+        "latitude": lat, "longitude": lon,
+        "hourly": ["temperature_2m", "precipitation", "wind_speed_10m"],
+        "start_date": clean, "end_date": clean,
+        "temperature_unit": "fahrenheit", "wind_speed_unit": "mph", "timezone": "auto",
+    }
+    try:
+        data = requests.get(url, params=params, timeout=10).json()
+        h = data.get("hourly", {})
+        if not h:
+            return None
+        wind = float(np.nanmean(h["wind_speed_10m"][13:17]))
+        precip = float(np.nansum(h["precipitation"][13:17]))
+        temp = float(np.nanmean(h["temperature_2m"][13:17]))
+        if any(np.isnan(x) for x in (wind, temp)):
+            return None
+        return round(wind, 1), round(precip, 2), round(temp, 1)
+    except Exception:
+        return None
+
+
+# ──────────────────────────────────────────────────────────────────────────
+# Enrich one dataframe in place
+# ──────────────────────────────────────────────────────────────────────────
+def enrich_df(df, year, api_key, do_weather=True):
+    inj_index = build_injury_index(year)
+    res_by_week, res_latest = build_reserve_index(year)
+    opening = build_opening_lines(df, year, api_key)
+
+    # Pre-create columns so partial fills still produce a consistent schema.
+    newcols = [
+        "Away Team Injuries", "Home Team Injuries",
+        "Away Team Injury Count", "Home Team Injury Count",
+        "Away Team Questionable Count", "Home Team Questionable Count",
+        "Away Team Reserve Count", "Home Team Reserve Count",
+        "Opening Home Spread", "Opening Total",
+        "Opening Home Moneyline", "Opening Away Moneyline",
+        "Forecast Temperature", "Forecast Wind", "Forecast Precipitation",
+        "Weather Is Forecast",
+    ]
+    # Create all missing columns at once (object dtype so string injury JSON and
+    # numeric fills coexist without pandas float-coercion errors; CSV round-trips
+    # fine). One concat avoids per-insert fragmentation warnings.
+    missing = [c for c in newcols if c not in df.columns]
+    if missing:
+        blanks = pd.DataFrame(
+            {c: pd.Series([np.nan] * len(df), dtype=object) for c in missing},
+            index=df.index)
+        df = pd.concat([df, blanks], axis=1)
+
+    wx_calls = 0
+    for i, row in df.iterrows():
+        parsed = _parse_game_id(row.get("Game ID"))
+        if parsed is None:
+            continue
+        _, week, away_abbr, home_abbr = parsed
+
+        # Weekly injury report + reserve tier (IR/PUP/NFI/suspended/exempt),
+        # carried forward for weeks whose roster isn't published yet.
+        def _players(abbr):
+            report = inj_index.get((week, abbr), [])
+            res = res_by_week.get((week, abbr))
+            if res is None:
+                res = res_latest.get(abbr, [])   # future week: carry latest forward
+            return _combine(res, report)
+
+        aw, hm = _players(away_abbr), _players(home_abbr)
+        aj, a_out, a_q, a_res = _injury_cols(aw)
+        hj, h_out, h_q, h_res = _injury_cols(hm)
+        df.at[i, "Away Team Injuries"] = aj
+        df.at[i, "Home Team Injuries"] = hj
+        df.at[i, "Away Team Injury Count"] = a_out
+        df.at[i, "Home Team Injury Count"] = h_out
+        df.at[i, "Away Team Questionable Count"] = a_q
+        df.at[i, "Home Team Questionable Count"] = h_q
+        df.at[i, "Away Team Reserve Count"] = a_res
+        df.at[i, "Home Team Reserve Count"] = h_res
+
+        # Opening lines
+        od = opening.get(str(row.get("Game ID")))
+        if od is not None:
+            df.at[i, "Opening Home Spread"] = od.get("Opening Home Spread")
+            df.at[i, "Opening Total"] = od.get("Opening Total")
+            df.at[i, "Opening Home Moneyline"] = od.get("Opening Home Moneyline")
+            df.at[i, "Opening Away Moneyline"] = od.get("Opening Away Moneyline")
+
+        # Weather forecast — only upcoming, outdoor, not-yet-played games.
+        if do_weather and not _completed(row):
+            dome = str(row.get("Dome")).strip() in ("True", "true", "1")
+            df.at[i, "Weather Is Forecast"] = True
+            if not dome:
+                lat = row.get("Actual Stadium Latitude")
+                lon = row.get("Actual Stadium Longitude")
+                if pd.notna(lat) and pd.notna(lon):
+                    fc = fetch_forecast(lat, lon, row.get("Date_x"))
+                    wx_calls += 1
+                    if fc is not None:
+                        wind, precip, temp = fc
+                        df.at[i, "Forecast Wind"] = wind
+                        df.at[i, "Forecast Precipitation"] = precip
+                        df.at[i, "Forecast Temperature"] = temp
+    if do_weather:
+        print(f"  [weather] attempted {wx_calls} forecast lookups for upcoming games.")
+    return df
+
+
+# ──────────────────────────────────────────────────────────────────────────
+# Entry point
+# ──────────────────────────────────────────────────────────────────────────
+def enrich_file(path, year, api_key, do_weather=True):
+    print(f"\nEnriching {path} (year {year})")
+    df = pd.read_csv(path)
+    if "Game ID" not in df.columns:
+        print("  [skip] no 'Game ID' column.")
+        return
+    df = enrich_df(df, year, api_key, do_weather=do_weather)
+    df.to_csv(path, index=False)
+    print(f"  ✓ wrote {len(df)} rows.")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--year", type=int, default=None)
+    ap.add_argument("--file", type=str, default=None,
+                    help="Enrich a specific CSV instead of the season's standard files.")
+    ap.add_argument("--no-weather", action="store_true")
+    args = ap.parse_args()
+
+    api_key = os.environ.get("ODDS_API_KEY")
+    year = args.year or datetime.now().year
+
+    if args.file:
+        enrich_file(args.file, year, api_key, do_weather=not args.no_weather)
+        return
+
+    targets = []
+    live = os.path.join(DATA_DIR, f"live_schedule_{year}.csv")
+    if os.path.exists(live):
+        targets.append(live)
+    season_glob = os.path.join(
+        DATA_DIR, "final_data", f"{year}_final_data",
+        f"Season_{year}_Through_Week_*_Final_Data.csv")
+    seasons = glob.glob(season_glob)
+    if seasons:
+        def _wk(p):
+            try:
+                return int(os.path.basename(p).split("_Week_")[1].split("_Final")[0])
+            except (IndexError, ValueError):
+                return 0
+        targets.append(max(seasons, key=_wk))   # newest cumulative file
+
+    if not targets:
+        print(f"No live_schedule or season file found for {year}.")
+        return
+    for path in targets:
+        enrich_file(path, year, api_key, do_weather=not args.no_weather)
+
+
+if __name__ == "__main__":
+    main()
