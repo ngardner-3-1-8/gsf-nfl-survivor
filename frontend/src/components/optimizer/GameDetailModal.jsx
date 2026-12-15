@@ -47,6 +47,45 @@ function Unavailable({ children }) {
   return <p className="text-xs text-gray-600 italic">{children}</p>
 }
 
+const STATUS_TONE = {
+  Out: 'text-red-400',
+  Doubtful: 'text-orange-400',
+  Questionable: 'text-yellow-400',
+}
+
+function InjuryList({ label, data }) {
+  const players = data?.players || []
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-1">
+        <span className="text-xs font-medium text-gray-300">{label}</span>
+        {data && (
+          <span className="text-xs text-gray-500">
+            {data.out_doubtful} out/dbt · {data.questionable} quest.
+          </span>
+        )}
+      </div>
+      {players.length === 0 ? (
+        <p className="text-xs text-gray-600 italic">No injuries reported</p>
+      ) : (
+        <ul className="flex flex-col gap-0.5">
+          {players.map((p, i) => (
+            <li key={i} className="text-xs flex items-center justify-between gap-2">
+              <span className="text-gray-300 truncate">
+                {p.name} <span className="text-gray-500">({p.pos})</span>
+                {p.injury ? <span className="text-gray-600"> — {p.injury}</span> : null}
+              </span>
+              <span className={`flex-shrink-0 font-medium ${STATUS_TONE[p.status] || 'text-gray-400'}`}>
+                {p.status}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
 export default function GameDetailModal({ team, week, year, contest, onClose }) {
   const [detail, setDetail] = useState(null)
   const [error, setError] = useState(null)
@@ -143,7 +182,13 @@ export default function GameDetailModal({ team, week, year, contest, onClose }) 
                     : `${fmtML(d.lines.fair_moneyline)} · ${fmtPct(d.lines.fair_prob)}`} />
                 <Row label="Vig" value={d.lines.vig == null ? '—' : fmtPct(d.lines.vig)} />
                 <Row label="Favorite" value={d.lines.favorite || '—'} />
-                {(d.lines.opening_spread == null) && (
+                {d.lines.opening_spread != null || d.lines.opening_total != null ? (
+                  <div className="mt-1 pt-1 border-t border-gray-800/60">
+                    <Row label="Opening spread" value={fmtSpread(d.lines.opening_spread)} />
+                    <Row label="Opening total" value={fmtNum(d.lines.opening_total)} />
+                    <Row label="Opening ML" value={fmtML(d.lines.opening_moneyline)} />
+                  </div>
+                ) : (
                   <Unavailable>Opening lines not yet available</Unavailable>
                 )}
               </Section>
@@ -215,9 +260,16 @@ export default function GameDetailModal({ team, week, year, contest, onClose }) 
                 )}
               </Section>
 
-              {/* Injuries — Phase 2 */}
+              {/* Injuries */}
               <Section title="Injuries">
-                <Unavailable>Injury report integration coming soon.</Unavailable>
+                {!d.injuries ? (
+                  <Unavailable>Injury data not available for this game.</Unavailable>
+                ) : (
+                  <div className="flex flex-col gap-3">
+                    <InjuryList label={d.team} data={d.injuries.team} />
+                    <InjuryList label={d.opponent} data={d.injuries.opponent} />
+                  </div>
+                )}
               </Section>
 
               {/* Historical situational splits — Phase 3 */}
