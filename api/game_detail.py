@@ -18,6 +18,18 @@ import json
 import numpy as np
 import pandas as pd
 
+from api import historical_splits as hs
+
+# Load the precomputed splits once and reuse (refreshed only on process start).
+_SPLITS_CACHE = {"loaded": False, "data": None}
+
+
+def _splits():
+    if not _SPLITS_CACHE["loaded"]:
+        _SPLITS_CACHE["data"] = hs.load_splits()
+        _SPLITS_CACHE["loaded"] = True
+    return _SPLITS_CACHE["data"]
+
 CLOSE_LOSS_MARGIN = 4   # lost by <= this many points = a "close" loss
 
 
@@ -305,6 +317,27 @@ def build_game_detail(df, year, week, team, contest="circa"):
         "opponent": _team_injuries(oside),
     }
 
+    # ── Historical situational splits (Phase 3). Map this game's facts to the
+    #    canonical buckets and look up league-wide + team records. ──
+    gid = str(g("Game ID")).split("_")
+    team_abbr = gid[3] if (len(gid) == 4 and is_home) else (gid[2] if len(gid) == 4 else None)
+    ctx = {
+        "is_home": is_home,
+        "is_favorite": (favorite == team) if favorite in (team, opp) else None,
+        "short_rest": situational["short_rest"],
+        "off_bye": situational["off_bye"],
+        "opp_off_bye": situational["opponent_off_bye"],
+        "coming_off_loss": situational["coming_off"].get("lost"),
+        "coming_off_close_loss": situational["coming_off"].get("close_loss"),
+        "back_to_back_road": situational["back_to_back_road"],
+        "divisional": situational["divisional"],
+        "thursday": situational["day"] == "Thursday",
+    }
+    splits = _splits()
+    historical = (hs.lookup(splits, hs.active_buckets(ctx), team_abbr)
+                  if splits else None)
+    historical_meta = splits.get("meta") if splits else None
+
     return {
         "year": year,
         "week": week,
@@ -323,6 +356,6 @@ def build_game_detail(df, year, week, team, contest="circa"):
         "situational": situational,
         "weather": weather,
         "injuries": injuries,
-        # Phase 3 — None so the UI renders "unavailable" gracefully.
-        "historical_splits": None,
+        "historical_splits": historical,
+        "historical_meta": historical_meta,
     }
