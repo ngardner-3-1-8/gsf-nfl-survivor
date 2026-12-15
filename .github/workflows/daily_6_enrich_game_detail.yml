@@ -75,6 +75,13 @@ jobs:
         run: |
           python daily_6b_build_historical_splits.py
 
+      - name: Build QB weather splits (2020+)
+        # Recompute each QB's passing splits by weather condition (cold/wind/
+        # hot/rain/snow/dome) vs his baseline, joining nflreadpy QB game stats to
+        # each game's recorded weather. Output qb_weather_splits.json.
+        run: |
+          python daily_6c_build_qb_weather_splits.py
+
       - name: Commit and Push Enriched Data
         # Writes the new game-detail columns back onto live_schedule_<year>.csv
         # and the newest cumulative season file, plus the opening-lines cache so
