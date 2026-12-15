@@ -31,7 +31,7 @@ from datetime import datetime
 import numpy as np
 import pandas as pd
 
-from enrich_game_detail_data import (
+from daily_6a_enrich_game_detail_data import (
     DATA_DIR, CACHE_DIR, _parse_game_id,
     build_schedule_index, build_opening_lines,
 )
