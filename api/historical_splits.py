@@ -31,6 +31,8 @@ SPLITS_PATH = os.path.join("nfl-power-ratings", "game_detail_cache",
 
 # Canonical bucket key -> short human label (ordered most-telling first).
 BUCKET_LABELS = {
+    "coming_off_ot": "Coming off an OT game",
+    "off_ot_short_road": "Off OT, short week, on road",
     "off_bye": "Off a bye",
     "opp_off_bye": "Opponent off a bye",
     "coming_off_loss": "Coming off a loss",
@@ -45,7 +47,10 @@ BUCKET_LABELS = {
     "away_favorite": "Away favorite",
     "away_underdog": "Away underdog",
     "divisional": "Divisional matchup",
+    "primetime": "Primetime game",
     "thursday": "Thursday game",
+    "dome": "Indoors (dome)",
+    "outdoor": "Outdoors",
 }
 
 
@@ -53,6 +58,10 @@ def active_buckets(c):
     """Given a context dict of situational facts for a team-game, return the
     ordered list of bucket keys that apply. Missing facts are treated as False."""
     b = []
+    if c.get("coming_off_ot"):
+        b.append("coming_off_ot")
+        if c.get("short_rest") and c.get("is_home") is False:
+            b.append("off_ot_short_road")
     if c.get("off_bye"):
         b.append("off_bye")
     if c.get("opp_off_bye"):
@@ -67,8 +76,14 @@ def active_buckets(c):
         b.append("short_rest")
     if c.get("divisional"):
         b.append("divisional")
+    if c.get("primetime"):
+        b.append("primetime")
     if c.get("thursday"):
         b.append("thursday")
+    if c.get("dome") is True:
+        b.append("dome")
+    elif c.get("dome") is False:
+        b.append("outdoor")
 
     home = c.get("is_home")
     fav = c.get("is_favorite")
