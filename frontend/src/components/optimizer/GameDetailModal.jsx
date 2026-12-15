@@ -148,6 +148,56 @@ function SplitBlock({ block, team }) {
   )
 }
 
+function QBStatLine({ s }) {
+  // Secondary stat line shared by baseline + condition rows.
+  return (
+    <span className="text-gray-500">
+      {s.ypa} Y/A · {Math.round(s.comp_pct * 100)}% · {s.td_pg}/{s.int_pg} TD/INT
+      {s.epa_play != null ? ` · ${s.epa_play} EPA/play` : ''}
+    </span>
+  )
+}
+
+function QBWeather({ data }) {
+  const o = data.overall
+  return (
+    <div className="flex flex-col gap-2 text-xs">
+      {o && (
+        <div>
+          <div className="flex items-center justify-between">
+            <span className="text-gray-400">Overall <span className="text-gray-600">({o.n} gm)</span></span>
+            <span className="font-mono text-gray-200">{o.rating} rtg</span>
+          </div>
+          <div className="text-[11px]"><QBStatLine s={o} /></div>
+        </div>
+      )}
+      {data.conditions.length === 0 ? (
+        <p className="text-[11px] text-gray-600 italic">No notable weather expected for this game.</p>
+      ) : (
+        data.conditions.map((c) => {
+          const s = c.split
+          const delta = o && s.rating != null && o.rating != null ? s.rating - o.rating : null
+          const dTone = delta == null ? 'text-gray-500' : delta >= 0 ? 'text-green-400' : 'text-red-400'
+          return (
+            <div key={c.key} className="pt-1 border-t border-gray-800/60">
+              <div className="flex items-center justify-between">
+                <span className="text-gray-300">{c.label} <span className="text-gray-600">({s.n} gm)</span></span>
+                <span className="font-mono">
+                  <span className="text-gray-200">{s.rating} rtg</span>
+                  {delta != null && (
+                    <span className={`ml-1 ${dTone}`}>({delta >= 0 ? '+' : ''}{delta.toFixed(1)})</span>
+                  )}
+                </span>
+              </div>
+              <div className="text-[11px]"><QBStatLine s={s} /></div>
+            </div>
+          )
+        })
+      )}
+    </div>
+  )
+}
+
 export default function GameDetailModal({ team, week, year, contest, onClose }) {
   const [detail, setDetail] = useState(null)
   const [error, setError] = useState(null)
@@ -321,6 +371,13 @@ export default function GameDetailModal({ team, week, year, contest, onClose }) 
                   </>
                 )}
               </Section>
+
+              {/* QB weather splits */}
+              {d.qb_weather && (
+                <Section title="QB in These Conditions">
+                  <QBWeather data={d.qb_weather} />
+                </Section>
+              )}
 
               {/* Injuries */}
               <Section title="Injuries">
