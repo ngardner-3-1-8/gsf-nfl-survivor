@@ -74,8 +74,8 @@ jobs:
       - name: Rebuild splits caches
         if: ${{ inputs.rebuild_caches }}
         run: |
-          python build_historical_splits.py
-          python build_qb_weather_splits.py
+          python daily_6b_build_historical_splits.py
+          python daily_6c_build_qb_weather_splits.py
 
       - name: Commit and Push Outputs
         run: |
