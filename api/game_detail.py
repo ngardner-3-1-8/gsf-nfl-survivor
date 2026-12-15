@@ -19,9 +19,11 @@ import numpy as np
 import pandas as pd
 
 from api import historical_splits as hs
+from api import qb_weather as qbw
 
-# Load the precomputed splits once and reuse (refreshed only on process start).
+# Load the precomputed caches once and reuse (refreshed only on process start).
 _SPLITS_CACHE = {"loaded": False, "data": None}
+_QB_CACHE = {"loaded": False, "data": None}
 
 
 def _splits():
@@ -29,6 +31,13 @@ def _splits():
         _SPLITS_CACHE["data"] = hs.load_splits()
         _SPLITS_CACHE["loaded"] = True
     return _SPLITS_CACHE["data"]
+
+
+def _qb_splits():
+    if not _QB_CACHE["loaded"]:
+        _QB_CACHE["data"] = qbw.load_qb_splits()
+        _QB_CACHE["loaded"] = True
+    return _QB_CACHE["data"]
 
 CLOSE_LOSS_MARGIN = 4   # lost by <= this many points = a "close" loss
 
@@ -338,6 +347,15 @@ def build_game_detail(df, year, week, team, contest="circa"):
                   if splits else None)
     historical_meta = splits.get("meta") if splits else None
 
+    # ── Starting QB's weather splits vs his baseline (Phase 3 add-on). Derive
+    #    this game's conditions from the (forecast) weather shown above. ──
+    qb_data = _qb_splits()
+    qb_conditions = qbw.weather_conditions(
+        weather["temperature"], weather["wind"], weather["precipitation"],
+        bool(weather["dome"]))
+    qb_weather_block = (qbw.lookup_qb(qb_data, _str(g(f"{side}_Starting_QB")), qb_conditions)
+                        if qb_data else None)
+
     return {
         "year": year,
         "week": week,
@@ -358,4 +376,5 @@ def build_game_detail(df, year, week, team, contest="circa"):
         "injuries": injuries,
         "historical_splits": historical,
         "historical_meta": historical_meta,
+        "qb_weather": qb_weather_block,
     }
