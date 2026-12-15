@@ -23,8 +23,8 @@ import numpy as np
 import pandas as pd
 
 from api.qb_weather import (
-    MIN_ATTEMPTS, QB_SPLITS_PATH, add_game, empty_agg, summarize_agg,
-    weather_conditions,
+    MIN_ATTEMPTS, QB_SPLITS_PATH, add_game, empty_agg, rest_conditions,
+    summarize_agg, weather_conditions,
 )
 
 DATA_DIR = "nfl-power-ratings"
@@ -52,33 +52,57 @@ def _newest_season_file(year):
     return max(files, key=lambda p: int(re.search(r"Week_(\d+)_", p).group(1))) if files else None
 
 
-def build_weather_lookup(year):
-    """{(year, nfl_week, team_abbr): (temp, wind, precip, dome)} from the season file."""
+def build_game_context(year):
+    """{(year, nfl_week, team_abbr): {temp,wind,precip,dome,short_rest,off_bye}}
+    from the season file (weather + rest context per team-game)."""
     path = _newest_season_file(year)
     if path is None:
         return {}, None
     df = pd.read_csv(path)
-    wx = {}
+
+    # Per-team sorted weeks for off-bye (gap >= 2) detection.
+    weeks = {}
+    for _, row in df.iterrows():
+        try:
+            y, w, away, home = str(row.get("Game ID")).split("_")
+            w = int(w)
+        except (ValueError, AttributeError):
+            continue
+        weeks.setdefault(away, []).append(w)
+        weeks.setdefault(home, []).append(w)
+    for t in weeks:
+        weeks[t] = sorted(weeks[t])
+
+    def off_bye(team, w):
+        wk_list = weeks.get(team, [])
+        prev = [x for x in wk_list if x < w]
+        return bool(prev and (w - prev[-1]) >= 2)
+
+    ctx = {}
     for _, row in df.iterrows():
         try:
             y, w, away, home = str(row.get("Game ID")).split("_")
             y, w = int(y), int(w)
         except (ValueError, AttributeError):
             continue
-        rec = (_num(row.get("Temperature")), _num(row.get("Wind")),
-               _num(row.get("Precipitation")), _yes(row.get("Dome")))
-        wx[(y, w, away)] = rec
-        wx[(y, w, home)] = rec
+        weather = (_num(row.get("Temperature")), _num(row.get("Wind")),
+                   _num(row.get("Precipitation")), _yes(row.get("Dome")))
+        for abbr, side in ((away, "Away"), (home, "Home")):
+            ctx[(y, w, abbr)] = {
+                "weather": weather,
+                "short_rest": _yes(row.get(f"{side} Team Short Rest")),
+                "off_bye": off_bye(abbr, w),
+            }
     wk = int(re.search(r"Week_(\d+)_", os.path.basename(path)).group(1))
-    return wx, f"{year}-W{wk}"
+    return ctx, f"{year}-W{wk}"
 
 
 def process_year(year, qbs):
     """Add a year's QB-games into the running per-QB aggregates."""
     import nflreadpy as nfl
     import polars as pl
-    wx, label = build_weather_lookup(year)
-    if not wx:
+    ctx, label = build_game_context(year)
+    if not ctx:
         return None
     try:
         ps = nfl.load_player_stats(seasons=[year]).filter(pl.col("position") == "QB")
@@ -106,10 +130,12 @@ def process_year(year, qbs):
         rec = qbs.setdefault(name, {"overall": empty_agg(), "conditions": {}})
         add_game(rec["overall"], att, cmp, yds, td, intc, epa)
 
-        w = wx.get((year, int(r["week"]), r.get("team")))
-        if w is not None:
-            temp, wind, precip, dome = w
-            for cond in weather_conditions(temp, wind, precip, dome):
+        gc = ctx.get((year, int(r["week"]), r.get("team")))
+        if gc is not None:
+            temp, wind, precip, dome = gc["weather"]
+            conds = (weather_conditions(temp, wind, precip, dome)
+                     + rest_conditions(gc["short_rest"], gc["off_bye"]))
+            for cond in conds:
                 cagg = rec["conditions"].setdefault(cond, empty_agg())
                 add_game(cagg, att, cmp, yds, td, intc, epa)
     return label
