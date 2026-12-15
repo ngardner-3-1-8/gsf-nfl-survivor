@@ -1,0 +1,96 @@
+name: Backfill Game Detail Data (manual)
+
+# Manual, one-shot backfill of the game-detail situational data into the
+# cumulative season files (2020+): overtime + primetime, historical
+# precipitation, and opening lines. Then rebuilds the splits caches the card
+# reads. Runs in ONE job and commits everything at the end.
+#
+# Unlike the daily cascade this does NOT trigger a Railway deploy. After it
+# finishes, run the daily cascade (or Daily 6) so Railway serves the new data.
+on:
+  workflow_dispatch:
+    inputs:
+      overtime:
+        description: 'Backfill overtime + primetime (fast; from nflreadpy schedules).'
+        type: boolean
+        required: false
+        default: true
+      precip:
+        description: 'Backfill historical precipitation (open-meteo archive; slower, no key).'
+        type: boolean
+        required: false
+        default: true
+      opening:
+        description: 'Backfill opening lines (The Odds API history; COSTS one credit per uncached game).'
+        type: boolean
+        required: false
+        default: false
+      since:
+        description: 'Earliest season year to backfill.'
+        required: false
+        default: '2020'
+      rebuild_caches:
+        description: 'Rebuild historical_splits.json + qb_weather_splits.json after backfilling.'
+        type: boolean
+        required: false
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    # Precip/opening hit an external API once per game (~1,800 games), so allow
+    # plenty of headroom. GitHub caps a job at 360 minutes.
+    timeout-minutes: 350
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - name: Install Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+          pip install pandas numpy requests nflreadpy polars pyarrow
+
+      - name: Run backfill
+        env:
+          # Only needed when 'opening' is on; otherwise opening lines are skipped.
+          ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
+        run: |
+          ARGS="--since ${{ inputs.since }}"
+          if [ "${{ inputs.overtime }}" = "true" ]; then ARGS="$ARGS --overtime"; fi
+          if [ "${{ inputs.precip }}" = "true" ];   then ARGS="$ARGS --precip"; fi
+          if [ "${{ inputs.opening }}" = "true" ];  then ARGS="$ARGS --opening"; fi
+          echo "backfill_historical.py $ARGS"
+          python backfill_historical.py $ARGS
+
+      - name: Rebuild splits caches
+        if: ${{ inputs.rebuild_caches }}
+        run: |
+          python build_historical_splits.py
+          python build_qb_weather_splits.py
+
+      - name: Commit and Push Outputs
+        run: |
+          git config --global user.name 'GitHub Action'
+          git config --global user.email 'action@github.com'
+          git add nfl-power-ratings/final_data/*/Season_*_Final_Data.csv || true
+          git add nfl-power-ratings/game_detail_cache/* || true
+          if git diff --cached --quiet; then
+            echo "No output changes to commit."
+          else
+            git commit -m "Backfill game-detail data (overtime=${{ inputs.overtime }} precip=${{ inputs.precip }} opening=${{ inputs.opening }}, since ${{ inputs.since }})"
+            n=0
+            until [ "$n" -ge 5 ]; do
+              if git push; then echo "Pushed."; exit 0; fi
+              n=$((n + 1)); echo "Push failed ($n); re-syncing..."; git pull --rebase --autostash origin main || true; sleep $((n * 15))
+            done
+            echo "::error::Could not push after $n attempts."; exit 1
+          fi
