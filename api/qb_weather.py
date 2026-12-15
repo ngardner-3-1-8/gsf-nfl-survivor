@@ -42,7 +42,11 @@ CONDITION_LABELS = {
     "rain": "Rain",
     "snow": "Snow / freezing",
     "dome": "Dome / indoors",
+    # Rest conditions (shown when the game is off a bye / on a short week)
+    "off_bye": "Off a bye",
+    "short_week": "Short week",
 }
+WEATHER_KEYS = ["cold", "windy", "hot", "rain", "snow", "dome"]
 
 
 def weather_conditions(temp, wind, precip, dome):
@@ -58,7 +62,17 @@ def weather_conditions(temp, wind, precip, dome):
         c.append("windy")
     if precip is not None and precip > 0:
         c.append("snow" if (temp is not None and temp <= FREEZING) else "rain")
-    return [k for k in CONDITION_LABELS if k in set(c)]
+    return [k for k in WEATHER_KEYS if k in set(c)]
+
+
+def rest_conditions(short_rest, off_bye):
+    """Rest-based QB condition keys for a game."""
+    r = []
+    if off_bye:
+        r.append("off_bye")
+    if short_rest:
+        r.append("short_week")
+    return r
 
 
 def _clamp(x):
