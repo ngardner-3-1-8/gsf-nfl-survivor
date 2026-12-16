@@ -26,8 +26,9 @@ import numpy as np
 import pandas as pd
 
 from api.historical_splits import (
-    CLOSE_LOSS_MARGIN, SPLITS_PATH, active_buckets, add_outcome, ats_result,
-    empty_record, su_result, team_betting_spread, total_result,
+    SPLITS_PATH, active_buckets, add_outcome, ats_result, build_team_schedule,
+    derive_game_context, empty_record, su_result, team_betting_spread,
+    total_result,
 )
 
 DATA_DIR = "nfl-power-ratings"
@@ -65,109 +66,11 @@ def _parse_gid(gid):
         return None
 
 
-def _team_schedule(df):
-    """abbr -> sorted list of (nfl_week, row_index) from Game IDs."""
-    sched = {}
-    for i, gid in df["Game ID"].items():
-        p = _parse_gid(gid)
-        if p is None:
-            continue
-        _, wk, away, home = p
-        sched.setdefault(away, []).append((wk, i))
-        sched.setdefault(home, []).append((wk, i))
-    for abbr in sched:
-        sched[abbr].sort()
-    return sched
-
-
 def _result_for(row, is_home):
     hp, ap = _num(row.get("Home Team Points")), _num(row.get("Away Team Points"))
     if hp is None or ap is None:
         return None
     return (hp - ap) if is_home else (ap - hp)   # team margin
-
-
-def derive_context(df, sched, row, team, is_home, opponent, team_name, opp_name):
-    """Situational facts for one historical team-game — mirrors the live card.
-    `team`/`opponent` are abbrs (schedule keys); `*_name` are full names used to
-    match the Sportsbook Favorite field."""
-    gid = _parse_gid(row.get("Game ID"))
-    nfl_week = gid[1] if gid else None
-    games = sched.get(team, [])
-    prev_idx = next_idx = None
-    for k, (wk, idx) in enumerate(games):
-        if idx == row.name:
-            if k > 0:
-                prev_idx = games[k - 1]
-            if k + 1 < len(games):
-                next_idx = games[k + 1]
-            break
-
-    # Coming off a loss / close loss
-    coming_off_loss = coming_off_close_loss = False
-    if prev_idx is not None:
-        pw, pi = prev_idx
-        prow = df.loc[pi]
-        p_home = str(prow.get("Home Team Abbr", "")) == team or \
-            (_parse_gid(prow.get("Game ID")) or (0, 0, "", ""))[3] == team
-        margin = _result_for(prow, p_home)
-        if margin is not None and margin < 0:
-            coming_off_loss = True
-            coming_off_close_loss = margin >= -CLOSE_LOSS_MARGIN
-
-    # Off a bye (gap of >= 2 NFL weeks since previous game)
-    off_bye = (prev_idx is not None and nfl_week is not None
-               and (nfl_week - prev_idx[0]) >= 2)
-
-    # Opponent off a bye
-    opp_off_bye = False
-    ogames = sched.get(opponent, [])
-    for k, (wk, idx) in enumerate(ogames):
-        if idx == row.name:
-            if k > 0 and nfl_week is not None:
-                opp_off_bye = (nfl_week - ogames[k - 1][0]) >= 2
-            break
-
-    # Back-to-back road: away this game and away in the previous game
-    back_to_back_road = False
-    if not is_home and prev_idx is not None:
-        pgid = _parse_gid(df.loc[prev_idx[1]].get("Game ID"))
-        back_to_back_road = bool(pgid and pgid[2] == team)   # team was away
-
-    # Coming off an OT game (previous game went to overtime)
-    coming_off_ot = False
-    if prev_idx is not None:
-        coming_off_ot = _num(df.loc[prev_idx[1]].get("Game Went to OT")) == 1
-
-    side = "Home" if is_home else "Away"
-    short_rest = _yes(row.get(f"{side} Team Short Rest"))
-    divisional = _yes(row.get("Divisional Matchup?")) or _num(row.get("Divisional Matchup Boolean")) == 1
-    thursday = _yes(row.get("Thursday Night Game")) or str(row.get("Day of Week")).strip() == "Thursday"
-    primetime = _yes(row.get("Primetime"))
-    dome_raw = row.get("Dome")
-    dome = None if (dome_raw is None or (isinstance(dome_raw, float) and pd.isna(dome_raw))) else _yes(dome_raw)
-
-    favorite = (str(row.get("Sportsbook Favorite")).strip()
-                if row.get("Sportsbook Favorite") is not None else None)
-    is_favorite = None
-    if favorite in (team_name, opp_name):
-        is_favorite = (favorite == team_name)
-
-    return {
-        "is_home": is_home,
-        "is_favorite": is_favorite,
-        "short_rest": short_rest,
-        "off_bye": off_bye,
-        "opp_off_bye": opp_off_bye,
-        "coming_off_loss": coming_off_loss,
-        "coming_off_close_loss": coming_off_close_loss,
-        "back_to_back_road": back_to_back_road,
-        "divisional": bool(divisional),
-        "thursday": bool(thursday),
-        "coming_off_ot": coming_off_ot,
-        "primetime": primetime,
-        "dome": dome,
-    }
 
 
 def _outcomes(row, team_name, is_home, opp_name):
@@ -188,7 +91,7 @@ def _outcomes(row, team_name, is_home, opp_name):
 
 
 def process_season(df, scopes):
-    sched = _team_schedule(df)
+    sched = build_team_schedule(df)
     for i, row in df.iterrows():
         gid = _parse_gid(row.get("Game ID"))
         if gid is None:
@@ -200,7 +103,7 @@ def process_season(df, scopes):
         for team, is_home, opp, tname, oname in (
                 (away, False, home, away_name, home_name),
                 (home, True, away, home_name, away_name)):
-            ctx = derive_context(df, sched, row, team, is_home, opp, tname, oname)
+            ctx = derive_game_context(df, sched, row, team, is_home, opp, tname, oname)
             ats, tot, su = _outcomes(row, tname, is_home, oname)
             if ats is None and tot is None and su is None:
                 continue
