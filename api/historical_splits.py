@@ -78,8 +78,8 @@ BUCKET_LABELS = {
     "opp_off_bye": "Opponent off a bye",
     "short_week": "On a short week (≤6 days)",
     "short_rest": "On short rest",
-    "rest_edge": "Rest edge (≥2 days more)",
-    "rest_deficit": "Rest deficit (≥2 days fewer)",
+    "rest_edge": "Rest edge (≥1 days more)",
+    "rest_deficit": "Rest deficit (≥1 days fewer)",
     "three_in_ten": "3 games in 10 days",
     "four_in_seventeen": "4 games in 17 days",
     "back_to_back_road": "Back-to-back road games",
@@ -268,8 +268,8 @@ def derive_game_context(df, sched, row, team, is_home, opponent, team_name, opp_
     short_week = rest_days is not None and 0 < rest_days <= SHORT_WEEK_DAYS
     short_rest = _yes(row.get(f"{side} Team Short Rest"))
     rest_adv = _num(row.get(f"Weekly {side} Rest Advantage"))   # signed days vs opp
-    rest_edge = rest_adv is not None and rest_adv >= 2          # differential > 1 day
-    rest_deficit = rest_adv is not None and rest_adv <= -2
+    rest_edge = rest_adv is not None and rest_adv >= 1          # differential > 1 day
+    rest_deficit = rest_adv is not None and rest_adv <= -1
     three_in_ten = _yes(row.get(f"{side} Team 3 games in 10 days"))
     four_in_seventeen = _yes(row.get(f"{side} Team 4 games in 17 days"))
     divisional = _yes(row.get("Divisional Matchup?")) or _num(row.get("Divisional Matchup Boolean")) == 1
