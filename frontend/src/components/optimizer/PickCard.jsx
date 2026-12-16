@@ -167,7 +167,16 @@ export default function PickCard({ solution, index, label, allWeeklyPickPcts, ye
                       </button>
                     </td>
                     <td className="px-4 py-2.5 text-gray-300 text-xs">{pick.starting_qb || '—'}</td>
-                    <td className="px-4 py-2.5 text-gray-400 text-xs">{pick.opponent}</td>
+                    <td className="px-4 py-2.5 text-gray-400 text-xs">
+                      <button
+                        type="button"
+                        onClick={() => setDetailPick({ ...pick, team: pick.opponent })}
+                        className="hover:underline decoration-dotted underline-offset-2 cursor-pointer text-left"
+                        title={`View game details for ${pick.opponent}`}
+                      >
+                        {pick.opponent}
+                      </button>
+                    </td>
                     <td className="px-4 py-2.5">
                       <span className={`text-xs font-medium px-1.5 py-0.5 rounded ${
                         pick.home_or_away === 'Home'
