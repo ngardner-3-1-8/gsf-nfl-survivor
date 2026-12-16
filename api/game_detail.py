@@ -332,21 +332,11 @@ def build_game_detail(df, year, week, team, contest="circa"):
     #    canonical buckets and look up league-wide + team records. ──
     gid = str(g("Game ID")).split("_")
     team_abbr = gid[3] if (len(gid) == 4 and is_home) else (gid[2] if len(gid) == 4 else None)
-    ctx = {
-        "is_home": is_home,
-        "is_favorite": (favorite == team) if favorite in (team, opp) else None,
-        "short_rest": situational["short_rest"],
-        "off_bye": situational["off_bye"],
-        "opp_off_bye": situational["opponent_off_bye"],
-        "coming_off_loss": situational["coming_off"].get("lost"),
-        "coming_off_close_loss": situational["coming_off"].get("close_loss"),
-        "back_to_back_road": situational["back_to_back_road"],
-        "divisional": situational["divisional"],
-        "thursday": situational["day"] == "Thursday",
-        "coming_off_ot": situational["coming_off_ot"],
-        "primetime": situational["primetime"],
-        "dome": bool(weather["dome"]) if weather["dome"] is not None else None,
-    }
+    opp_abbr = gid[2] if (len(gid) == 4 and is_home) else (gid[3] if len(gid) == 4 else None)
+    # Use the SAME context derivation the historical builder uses, so the live
+    # card's active buckets exactly match the precomputed records.
+    sched = hs.build_team_schedule(df)
+    ctx = hs.derive_game_context(df, sched, row, team_abbr, is_home, opp_abbr, team, opp)
     splits = _splits()
     historical = (hs.lookup(splits, hs.active_buckets(ctx), team_abbr)
                   if splits else None)
@@ -358,7 +348,7 @@ def build_game_detail(df, year, week, team, contest="circa"):
     qb_conditions = (qbw.weather_conditions(
         weather["temperature"], weather["wind"], weather["precipitation"],
         bool(weather["dome"]))
-        + qbw.rest_conditions(situational["short_rest"], situational["off_bye"]))
+        + qbw.rest_conditions(ctx["short_week"], ctx["off_bye"]))
     qb_weather_block = (qbw.lookup_qb(qb_data, _str(g(f"{side}_Starting_QB")), qb_conditions)
                         if qb_data else None)
 
