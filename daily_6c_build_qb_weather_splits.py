@@ -88,9 +88,10 @@ def build_game_context(year):
         weather = (_num(row.get("Temperature")), _num(row.get("Wind")),
                    _num(row.get("Precipitation")), _yes(row.get("Dome")))
         for abbr, side in ((away, "Away"), (home, "Home")):
+            rest = _num(row.get(f"{side} Team Weekly Rest"))
             ctx[(y, w, abbr)] = {
                 "weather": weather,
-                "short_rest": _yes(row.get(f"{side} Team Short Rest")),
+                "short_week": rest is not None and 0 < rest <= 6,
                 "off_bye": off_bye(abbr, w),
             }
     wk = int(re.search(r"Week_(\d+)_", os.path.basename(path)).group(1))
@@ -134,7 +135,7 @@ def process_year(year, qbs):
         if gc is not None:
             temp, wind, precip, dome = gc["weather"]
             conds = (weather_conditions(temp, wind, precip, dome)
-                     + rest_conditions(gc["short_rest"], gc["off_bye"]))
+                     + rest_conditions(gc["short_week"], gc["off_bye"]))
             for cond in conds:
                 cagg = rec["conditions"].setdefault(cond, empty_agg())
                 add_game(cagg, att, cmp, yds, td, intc, epa)
