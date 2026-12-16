@@ -43,6 +43,30 @@ function Spot({ active, children, tone = 'amber' }) {
   )
 }
 
+// A chip for one active situational bucket, tinted by the team's historical ATS
+// cover in that spot (neutral unless the sample is large enough to be telling).
+function SpotChip({ team, block }) {
+  const rec = (block.team && block.team.n >= 8) ? block.team
+    : (block.league && block.league.n >= 20 ? block.league : null)
+  const ats = rec?.ats?.pct
+  const tone = ats == null ? 'slate' : ats >= 0.55 ? 'green' : ats <= 0.45 ? 'red' : 'slate'
+  const styles = {
+    green: 'bg-green-950/40 text-green-300 border-green-800/50',
+    red: 'bg-red-950/40 text-red-300 border-red-800/50',
+    slate: 'bg-slate-800/60 text-slate-300 border-slate-700/60',
+  }
+  const fmtRec = (r) => r
+    ? `${r.ats.w}-${r.ats.l} ATS · ${r.total.o}-${r.total.u} O/U · ${r.su.w}-${r.su.l} SU (n=${r.n})`
+    : '—'
+  const title = `League: ${fmtRec(block.league)}`
+    + (block.team ? `\n${team}: ${fmtRec(block.team)}` : '')
+  return (
+    <span title={title} className={`text-xs px-2 py-1 rounded-md border ${styles[tone]}`}>
+      {block.label}
+    </span>
+  )
+}
+
 function Unavailable({ children }) {
   return <p className="text-xs text-gray-600 italic">{children}</p>
 }
@@ -332,18 +356,23 @@ function GameDetailPanel({ team, week, year, contest, onOpenOpponent, onClose, c
               {/* Situational spots */}
               <Section title="Situational Spots">
                 <div className="flex flex-wrap gap-1.5 mb-2">
-                  <Spot active={s.off_bye} tone="green">Off bye</Spot>
-                  <Spot active={s.opponent_off_bye} tone="red">Opp off bye</Spot>
-                  <Spot active={s.coming_off?.close_loss} tone="amber">
-                    Off close loss{s.coming_off?.margin != null ? ` (${s.coming_off.margin})` : ''}
-                  </Spot>
-                  <Spot active={s.coming_off?.lost && !s.coming_off?.close_loss} tone="amber">
-                    Off a loss{s.coming_off?.margin != null ? ` (${s.coming_off.margin})` : ''}
-                  </Spot>
+                  {/* One chip per active bucket, driven off the same list as the
+                      records below so they never drift. Tinted by this team's
+                      historical SU in the spot; hover shows the record. */}
+                  {d.historical_splits
+                    ? d.historical_splits.map((b) => (
+                        <SpotChip key={b.key} team={d.team} block={b} />
+                      ))
+                    : (
+                      <>
+                        <Spot active={s.off_bye} tone="green">Off bye</Spot>
+                        <Spot active={s.short_rest} tone="red">Short rest</Spot>
+                        <Spot active={s.back_to_back_road} tone="amber">Back-to-back road</Spot>
+                      </>
+                    )}
+                  {/* Display-only flags (no historical record attached) */}
                   <Spot active={s.opponent_coming_off?.close_loss} tone="red">Opp off close loss</Spot>
                   <Spot active={s.opponent_coming_off?.lost && !s.opponent_coming_off?.close_loss} tone="red">Opp off a loss</Spot>
-                  <Spot active={s.short_rest} tone="red">Short rest</Spot>
-                  <Spot active={s.back_to_back_road} tone="amber">Back-to-back road</Spot>
                   <Spot active={s.look_ahead?.big_game} tone="amber">
                     Look-ahead: {s.look_ahead?.next_opponent}
                   </Spot>
