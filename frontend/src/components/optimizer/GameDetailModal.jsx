@@ -198,7 +198,8 @@ function QBWeather({ data }) {
   )
 }
 
-export default function GameDetailModal({ team, week, year, contest, onClose }) {
+// One game's detail card (header + all sections). Reused for side-by-side.
+function GameDetailPanel({ team, week, year, contest, onOpenOpponent, onClose, closeTitle }) {
   const [detail, setDetail] = useState(null)
   const [error, setError] = useState(null)
 
@@ -210,13 +211,6 @@ export default function GameDetailModal({ team, week, year, contest, onClose }) 
       .catch(() => { if (alive) setError('Could not load game detail.') })
     return () => { alive = false }
   }, [team, week, year, contest])
-
-  // Close on Escape
-  useEffect(() => {
-    const onKey = (e) => { if (e.key === 'Escape') onClose() }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
 
   const d = detail
   const s = d?.situational
@@ -240,29 +234,37 @@ export default function GameDetailModal({ team, week, year, contest, onClose }) 
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
-      onClick={onClose}
+      className="bg-gray-900 border border-gray-700 rounded-2xl w-full md:w-[30rem] flex-shrink-0 max-h-[85vh] overflow-y-auto shadow-2xl"
+      onClick={(e) => e.stopPropagation()}
     >
-      <div
-        className="bg-gray-900 border border-gray-700 rounded-2xl w-full max-w-lg max-h-[85vh] overflow-y-auto shadow-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Header */}
-        <div className="sticky top-0 bg-gray-900/95 backdrop-blur border-b border-gray-800 px-5 py-4 flex items-start justify-between">
-          <div>
-            <h3 className="text-lg font-bold text-white">
-              {team}
-              {d && <span className="text-gray-500 font-normal text-sm"> {d.home_or_away === 'Home' ? 'vs' : '@'} {d.opponent}</span>}
-            </h3>
-            <p className="text-xs text-gray-500 mt-0.5">
-              {d ? `${d.circa_week ? `Circa Wk ${d.circa_week}` : `Week ${d.week}`}${d.nfl_week ? ` · NFL Wk ${d.nfl_week}` : ''} · ${d.year}` : `Week ${week}`}
-              {d && !d.completed && <span className="ml-1 text-blue-400">· upcoming</span>}
-            </p>
-          </div>
-          <button onClick={onClose} className="text-gray-500 hover:text-white text-xl leading-none px-2">×</button>
+      {/* Header */}
+      <div className="sticky top-0 bg-gray-900/95 backdrop-blur border-b border-gray-800 px-5 py-4 flex items-start justify-between z-10">
+        <div>
+          <h3 className="text-lg font-bold text-white">
+            {team}
+            {d && (
+              onOpenOpponent ? (
+                <button
+                  onClick={() => onOpenOpponent(d.opponent)}
+                  className="ml-1 text-gray-400 hover:text-white font-normal text-sm underline decoration-dotted underline-offset-2"
+                  title={`Compare with ${d.opponent} side-by-side`}
+                >
+                  {d.home_or_away === 'Home' ? 'vs' : '@'} {d.opponent} ⇄
+                </button>
+              ) : (
+                <span className="text-gray-500 font-normal text-sm"> {d.home_or_away === 'Home' ? 'vs' : '@'} {d.opponent}</span>
+              )
+            )}
+          </h3>
+          <p className="text-xs text-gray-500 mt-0.5">
+            {d ? `${d.circa_week ? `Circa Wk ${d.circa_week}` : `Week ${d.week}`}${d.nfl_week ? ` · NFL Wk ${d.nfl_week}` : ''} · ${d.year}` : `Week ${week}`}
+            {d && !d.completed && <span className="ml-1 text-blue-400">· upcoming</span>}
+          </p>
         </div>
+        <button onClick={onClose} title={closeTitle || 'Close'} className="text-gray-500 hover:text-white text-xl leading-none px-2">×</button>
+      </div>
 
-        <div className="px-5 py-4">
+      <div className="px-5 py-4">
           {error && <p className="text-red-400 text-sm">{error}</p>}
           {!d && !error && (
             <div className="flex items-center justify-center py-10">
@@ -411,7 +413,55 @@ export default function GameDetailModal({ team, week, year, contest, onClose }) 
               </Section>
             </>
           )}
-        </div>
+      </div>
+    </div>
+  )
+}
+
+// Container: one panel by default; opens the opponent beside it for comparison.
+// Desktop shows panels side-by-side; mobile stacks them. Each panel closes
+// independently — close one of two to return to a single view, or close the
+// last one to dismiss the modal.
+export default function GameDetailModal({ team, week, year, contest, onClose }) {
+  const [panels, setPanels] = useState([team])
+
+  // Keep the initial panel in sync if the opened game changes.
+  useEffect(() => { setPanels([team]) }, [team, week, year, contest])
+
+  // Close everything on Escape.
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+
+  const openOpponent = (opp) =>
+    setPanels((p) => (p.length >= 2 || p.includes(opp) ? p : [...p, opp]))
+
+  const closePanel = (name) =>
+    setPanels((p) => {
+      if (p.length <= 1) { onClose(); return p }
+      return p.filter((t) => t !== name)
+    })
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-start md:items-center justify-center bg-black/70 p-4 overflow-auto"
+      onClick={onClose}
+    >
+      <div className="flex flex-col md:flex-row gap-3 items-start my-auto" onClick={(e) => e.stopPropagation()}>
+        {panels.map((t) => (
+          <GameDetailPanel
+            key={t}
+            team={t}
+            week={week}
+            year={year}
+            contest={contest}
+            onOpenOpponent={panels.length < 2 ? openOpponent : null}
+            onClose={() => closePanel(t)}
+            closeTitle={panels.length > 1 ? 'Close this panel' : 'Close'}
+          />
+        ))}
       </div>
     </div>
   )
