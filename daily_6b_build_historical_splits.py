@@ -90,8 +90,9 @@ def _outcomes(row, team_name, is_home, opp_name):
     return ats_result(margin, S), total_result(total_pts, line), su_result(margin)
 
 
-def process_season(df, scopes):
+def process_season(df, scopes, season):
     sched = build_team_schedule(df)
+    skey = str(season)
     for i, row in df.iterrows():
         gid = _parse_gid(row.get("Game ID"))
         if gid is None:
@@ -109,7 +110,10 @@ def process_season(df, scopes):
                 continue
             for bucket in active_buckets(ctx):
                 for scope in ("ALL", team):
-                    rec = scopes.setdefault(scope, {}).setdefault(bucket, empty_record())
+                    # scopes[scope][bucket][season] -> record (per-season so the
+                    # card can aggregate any time window).
+                    rec = (scopes.setdefault(scope, {}).setdefault(bucket, {})
+                           .setdefault(skey, empty_record()))
                     add_outcome(rec, ats, tot, su)
 
 
@@ -127,7 +131,7 @@ def main():
                 break   # no more seasons
             continue
         df = pd.read_csv(path)
-        process_season(df, scopes)
+        process_season(df, scopes, year)
         seasons_used.append(year)
         wk = int(re.search(r"Week_(\d+)_", os.path.basename(path)).group(1))
         last_label = f"{year}-W{wk}"
@@ -137,7 +141,8 @@ def main():
         print("No season files found — nothing to build.")
         return
 
-    out = {"meta": {"through": last_label, "seasons": seasons_used}, "scopes": scopes}
+    out = {"meta": {"through": last_label, "seasons": seasons_used,
+                    "current_season": seasons_used[-1]}, "scopes": scopes}
     os.makedirs(os.path.dirname(SPLITS_PATH), exist_ok=True)
     with open(SPLITS_PATH, "w") as f:
         json.dump(out, f, separators=(",", ":"))
