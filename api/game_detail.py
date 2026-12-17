@@ -338,19 +338,30 @@ def build_game_detail(df, year, week, team, contest="circa"):
     sched = hs.build_team_schedule(df)
     ctx = hs.derive_game_context(df, sched, row, team_abbr, is_home, opp_abbr, team, opp)
     splits = _splits()
-    historical = (hs.lookup(splits, hs.active_buckets(ctx), team_abbr)
-                  if splits else None)
-    historical_meta = splits.get("meta") if splits else None
+    active = hs.active_buckets(ctx)
+    current_season = (splits.get("meta") or {}).get("current_season") if splits else None
+    # Records for every time window, so the card's toggle switches instantly.
+    historical = ({rk: hs.lookup(splits, active, team_abbr, hs.season_set(current_season, rk))
+                   for rk in hs.RANGES} if splits else None)
+    historical_meta = None
+    if splits:
+        historical_meta = dict(splits.get("meta") or {})
+        historical_meta["ranges"] = [{"key": k, "label": v}
+                                     for k, v in hs.RANGE_LABELS.items()]
 
-    # ── Starting QB's weather splits vs his baseline (Phase 3 add-on). Derive
-    #    this game's conditions from the (forecast) weather shown above. ──
+    # ── Starting QB's splits vs his baseline (weather + rest), per time window. ──
     qb_data = _qb_splits()
     qb_conditions = (qbw.weather_conditions(
         weather["temperature"], weather["wind"], weather["precipitation"],
         bool(weather["dome"]))
         + qbw.rest_conditions(ctx["short_week"], ctx["off_bye"]))
-    qb_weather_block = (qbw.lookup_qb(qb_data, _str(g(f"{side}_Starting_QB")), qb_conditions)
-                        if qb_data else None)
+    qb_name = _str(g(f"{side}_Starting_QB"))
+    qb_weather_block = None
+    if qb_data:
+        qb_season = (qb_data.get("meta") or {}).get("current_season") or current_season
+        qb_weather_block = {rk: qbw.lookup_qb(qb_data, qb_name, qb_conditions,
+                                              hs.season_set(qb_season, rk))
+                            for rk in hs.RANGES}
 
     return {
         "year": year,
