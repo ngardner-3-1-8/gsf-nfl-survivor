@@ -128,8 +128,9 @@ def process_year(year, qbs):
         intc = int(r.get("passing_interceptions") or 0)
         epa = r.get("passing_epa")
 
-        rec = qbs.setdefault(name, {"overall": empty_agg(), "conditions": {}})
-        add_game(rec["overall"], att, cmp, yds, td, intc, epa)
+        skey = str(year)
+        rec = qbs.setdefault(name, {"overall": {}, "conditions": {}})
+        add_game(rec["overall"].setdefault(skey, empty_agg()), att, cmp, yds, td, intc, epa)
 
         gc = ctx.get((year, int(r["week"]), r.get("team")))
         if gc is not None:
@@ -137,7 +138,7 @@ def process_year(year, qbs):
             conds = (weather_conditions(temp, wind, precip, dome)
                      + rest_conditions(gc["short_week"], gc["off_bye"]))
             for cond in conds:
-                cagg = rec["conditions"].setdefault(cond, empty_agg())
+                cagg = rec["conditions"].setdefault(cond, {}).setdefault(skey, empty_agg())
                 add_game(cagg, att, cmp, yds, td, intc, epa)
     return label
 
@@ -164,19 +165,16 @@ def main():
         print("No season files found — nothing to build.")
         return
 
-    # Summarize aggregates to display-ready metrics.
+    # Store RAW per-season sums (the API summarizes per selected time window).
     qbs_out = {}
     for name, rec in qbs_agg.items():
-        overall = summarize_agg(rec["overall"])
-        if not overall:
+        if not rec["overall"]:
             continue
-        conditions = {k: summarize_agg(v) for k, v in rec["conditions"].items()}
-        conditions = {k: v for k, v in conditions.items() if v}
-        qbs_out[name] = {"overall": overall, "conditions": conditions}
+        qbs_out[name] = {"overall": rec["overall"], "conditions": rec["conditions"]}
 
     out = {
         "meta": {"through": last_label, "seasons": seasons_used,
-                 "min_attempts": MIN_ATTEMPTS},
+                 "current_season": seasons_used[-1], "min_attempts": MIN_ATTEMPTS},
         "qbs": qbs_out,
     }
     os.makedirs(os.path.dirname(QB_SPLITS_PATH), exist_ok=True)
