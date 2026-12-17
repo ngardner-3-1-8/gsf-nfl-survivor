@@ -71,6 +71,34 @@ function Unavailable({ children }) {
   return <p className="text-xs text-gray-600 italic">{children}</p>
 }
 
+// Segmented control for the historical / QB time window.
+function RangeToggle({ value, onChange, ranges }) {
+  return (
+    <div className="flex flex-wrap gap-1">
+      {ranges.map((r) => (
+        <button
+          key={r.key}
+          onClick={() => onChange(r.key)}
+          className={`text-xs px-2.5 py-1 rounded-md border transition-colors ${
+            value === r.key
+              ? 'bg-green-900/50 text-green-200 border-green-600'
+              : 'bg-gray-800/60 text-gray-400 border-gray-700 hover:text-gray-200'
+          }`}
+        >
+          {r.label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+const DEFAULT_RANGES = [
+  { key: 'all_time', label: 'All time' },
+  { key: 'last5', label: 'Last 5 yrs' },
+  { key: 'last3', label: 'Last 3 yrs' },
+  { key: 'this_year', label: 'This year' },
+]
+
 const STATUS_TONE = {
   IR: 'text-red-500',
   'IR-R': 'text-red-400',
@@ -226,6 +254,7 @@ function QBWeather({ data }) {
 function GameDetailPanel({ team, week, year, contest, onOpenOpponent, onClose, closeTitle }) {
   const [detail, setDetail] = useState(null)
   const [error, setError] = useState(null)
+  const [range, setRange] = useState('all_time')   // historical / QB time window
 
   useEffect(() => {
     let alive = true
@@ -298,6 +327,18 @@ function GameDetailPanel({ team, week, year, contest, onOpenOpponent, onClose, c
 
           {d && (
             <>
+              {/* Time-window toggle for the situational + QB historical data */}
+              {(d.historical_splits || d.qb_weather) && (
+                <div className="flex items-center justify-between gap-2 mb-3 pb-3 border-b border-gray-800">
+                  <span className="text-xs text-gray-500">Historical window</span>
+                  <RangeToggle
+                    value={range}
+                    onChange={setRange}
+                    ranges={d.historical_meta?.ranges || DEFAULT_RANGES}
+                  />
+                </div>
+              )}
+
               {/* Matchup basics */}
               <Section title="Matchup">
                 <Row label="Day" value={s.day || '—'} />
@@ -359,8 +400,8 @@ function GameDetailPanel({ team, week, year, contest, onOpenOpponent, onClose, c
                   {/* One chip per active bucket, driven off the same list as the
                       records below so they never drift. Tinted by this team's
                       historical SU in the spot; hover shows the record. */}
-                  {d.historical_splits
-                    ? d.historical_splits.map((b) => (
+                  {d.historical_splits?.[range]
+                    ? d.historical_splits[range].map((b) => (
                         <SpotChip key={b.key} team={d.team} block={b} />
                       ))
                     : (
@@ -404,9 +445,9 @@ function GameDetailPanel({ team, week, year, contest, onOpenOpponent, onClose, c
               </Section>
 
               {/* QB weather splits */}
-              {d.qb_weather && (
+              {d.qb_weather?.[range] && (
                 <Section title="QB in These Conditions">
-                  <QBWeather data={d.qb_weather} />
+                  <QBWeather data={d.qb_weather[range]} />
                 </Section>
               )}
 
@@ -426,14 +467,17 @@ function GameDetailPanel({ team, week, year, contest, onOpenOpponent, onClose, c
               <Section title="Historical Situational Record">
                 {!d.historical_splits ? (
                   <Unavailable>Historical splits not available for this game.</Unavailable>
+                ) : (d.historical_splits[range] || []).length === 0 ? (
+                  <Unavailable>No qualifying games in this window.</Unavailable>
                 ) : (
                   <div className="flex flex-col gap-3">
-                    {d.historical_splits.map((b) => (
+                    {d.historical_splits[range].map((b) => (
                       <SplitBlock key={b.key} block={b} team={d.team} />
                     ))}
                     {d.historical_meta && (
                       <p className="text-[10px] text-gray-600 italic">
-                        Since {d.historical_meta.seasons?.[0]} · through {d.historical_meta.through}.
+                        {d.historical_meta.ranges?.find((r) => r.key === range)?.label || 'All time'}
+                        {' · '}data through {d.historical_meta.through}.
                         ATS/SU shown as W-L; O/U as Over-Under.
                       </p>
                     )}
