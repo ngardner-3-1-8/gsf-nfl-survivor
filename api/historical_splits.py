@@ -78,8 +78,8 @@ BUCKET_LABELS = {
     "opp_off_bye": "Opponent off a bye",
     "short_week": "On a short week (≤6 days)",
     "short_rest": "On short rest",
-    "rest_edge": "Rest edge (≥1 days more)",
-    "rest_deficit": "Rest deficit (≥1 days fewer)",
+    "rest_edge": "Rest edge (≥2 days more)",
+    "rest_deficit": "Rest deficit (≥2 days fewer)",
     "three_in_ten": "3 games in 10 days",
     "four_in_seventeen": "4 games in 17 days",
     "back_to_back_road": "Back-to-back road games",
@@ -268,8 +268,8 @@ def derive_game_context(df, sched, row, team, is_home, opponent, team_name, opp_
     short_week = rest_days is not None and 0 < rest_days <= SHORT_WEEK_DAYS
     short_rest = _yes(row.get(f"{side} Team Short Rest"))
     rest_adv = _num(row.get(f"Weekly {side} Rest Advantage"))   # signed days vs opp
-    rest_edge = rest_adv is not None and rest_adv >= 1          # differential > 1 day
-    rest_deficit = rest_adv is not None and rest_adv <= -1
+    rest_edge = rest_adv is not None and rest_adv >= 2          # differential > 1 day
+    rest_deficit = rest_adv is not None and rest_adv <= -2
     three_in_ten = _yes(row.get(f"{side} Team 3 games in 10 days"))
     four_in_seventeen = _yes(row.get(f"{side} Team 4 games in 17 days"))
     divisional = _yes(row.get("Divisional Matchup?")) or _num(row.get("Divisional Matchup Boolean")) == 1
@@ -401,9 +401,54 @@ def summarize(rec):
     }
 
 
-def lookup(splits, buckets, team_abbr):
-    """For each active bucket return {key,label,league,team} with summarized
-    records. `team` is None when that team has no games in the bucket."""
+# Time windows for the card's toggle. span = number of seasons back (inclusive);
+# None = all time.
+RANGES = {"all_time": None, "last5": 5, "last3": 3, "this_year": 1}
+RANGE_LABELS = {"all_time": "All time", "last5": "Last 5 yrs",
+                "last3": "Last 3 yrs", "this_year": "This year"}
+
+
+def season_set(current_season, range_key):
+    """The set of seasons a window covers, or None for all time."""
+    span = RANGES.get(range_key)
+    if span is None or current_season is None:
+        return None
+    return set(range(int(current_season) - span + 1, int(current_season) + 1))
+
+
+def _add_record(rec, r):
+    for market in ("ats", "total", "su"):
+        for k, v in r.get(market, {}).items():
+            rec[market][k] += v
+    rec["n"] += r.get("n", 0)
+
+
+def _aggregate(per_season, seasons):
+    """Sum a bucket's per-season records over the selected seasons (all if None)."""
+    rec = empty_record()
+    if not per_season:
+        return rec
+    # Backward-compat: an old flat cache stores one record directly (no season
+    # nesting). Count it only for the all-time window.
+    if "ats" in per_season and "n" in per_season:
+        if seasons is None:
+            _add_record(rec, per_season)
+        return rec
+    for s, r in per_season.items():
+        try:
+            sy = int(s)
+        except (ValueError, TypeError):
+            continue
+        if seasons is not None and sy not in seasons:
+            continue
+        _add_record(rec, r)
+    return rec
+
+
+def lookup(splits, buckets, team_abbr, seasons=None):
+    """For each active bucket return {key,label,league,team} with records
+    summarized over `seasons` (None = all time). Buckets with no games in the
+    window are skipped. `team` is None when that team has no games in it."""
     if not splits:
         return None
     scopes = splits.get("scopes", {})
@@ -411,13 +456,14 @@ def lookup(splits, buckets, team_abbr):
     team_scope = scopes.get(team_abbr, {})
     out = []
     for key in buckets:
-        lg = summarize(league.get(key))
-        if not lg:
-            continue   # no league history for this bucket -> skip
+        lg = summarize(_aggregate(league.get(key), seasons))
+        if not lg or lg["n"] == 0:
+            continue   # no league history in this window -> skip
+        tm = summarize(_aggregate(team_scope.get(key), seasons))
         out.append({
             "key": key,
             "label": BUCKET_LABELS.get(key, key),
             "league": lg,
-            "team": summarize(team_scope.get(key)),
+            "team": tm if (tm and tm["n"]) else None,
         })
     return out or None
