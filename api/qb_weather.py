@@ -132,22 +132,42 @@ def load_qb_splits(path=QB_SPLITS_PATH):
         return None
 
 
-def lookup_qb(splits, qb_name, conditions):
+def _agg_seasons(per_season, seasons):
+    """Sum a QB's per-season raw totals over the selected seasons (all if None)."""
+    out = empty_agg()
+    if not per_season:
+        return out
+    # Backward-compat: an old cache stored summarized metrics (no 'att'), not raw
+    # per-season sums — skip it rather than crash (a rebuild fixes it).
+    for s, a in per_season.items():
+        try:
+            sy = int(s)
+        except (ValueError, TypeError):
+            continue
+        if not isinstance(a, dict) or "att" not in a:
+            continue
+        if seasons is not None and sy not in seasons:
+            continue
+        for k in ("n", "att", "cmp", "yds", "td", "int"):
+            out[k] += a.get(k, 0)
+        out["epa"] += a.get("epa", 0.0)
+    return out
+
+
+def lookup_qb(splits, qb_name, conditions, seasons=None):
     """Return {qb, overall, conditions:[{key,label,split}]} for the QB in the
-    given weather conditions, or None if the QB isn't in the data."""
+    given conditions, summarized over `seasons` (None = all time). None if the
+    QB isn't in the data."""
     if not splits or not qb_name:
         return None
     rec = splits.get("qbs", {}).get(qb_name)
     if not rec:
         return None
+    overall = summarize_agg(_agg_seasons(rec.get("overall"), seasons))
     cond_out = []
     for key in conditions:
-        split = rec.get("conditions", {}).get(key)
+        split = summarize_agg(_agg_seasons(rec.get("conditions", {}).get(key), seasons))
         if split:
             cond_out.append({"key": key, "label": CONDITION_LABELS.get(key, key),
                              "split": split})
-    return {
-        "qb": qb_name,
-        "overall": rec.get("overall"),
-        "conditions": cond_out,
-    }
+    return {"qb": qb_name, "overall": overall, "conditions": cond_out}
