@@ -39,6 +39,11 @@ import pandas as pd
 DATA_DIR = os.path.join("nfl-power-ratings")
 CACHE_DIR = os.path.join(DATA_DIR, "game_detail_cache")
 
+# Only lock a going-forward opener once a game is within this many days of
+# kickoff (i.e. the upcoming week). Ignores the unreliable full-season lines
+# books post in May. Tue→following Mon night is <=6 days; 8 gives buffer.
+OPENING_WINDOW_DAYS = 8
+
 # nflreadpy / Game ID abbreviations -> full team names (to match Odds API events).
 ABBR_TO_NAME = {
     "ARI": "Arizona Cardinals", "ATL": "Atlanta Falcons", "BAL": "Baltimore Ravens",
@@ -100,6 +105,13 @@ def _parse_game_id(gid):
 
 def _completed(row):
     return pd.notna(row.get("Home Team Points")) and pd.notna(row.get("Away Team Points"))
+
+
+def _str(v):
+    if v is None or (isinstance(v, float) and pd.isna(v)):
+        return None
+    s = str(v).strip()
+    return s or None
 
 
 # ──────────────────────────────────────────────────────────────────────────
@@ -284,69 +296,173 @@ def _avg_event_markets(event, home_name, away_name):
     }
 
 
-def fetch_opening_line(game_id, kickoff_date, away_abbr, home_abbr, api_key):
-    """Query the historical snapshot ~6 days before kickoff (when next-week lines
-    typically open) and extract this game's lines. Returns a dict or None."""
-    import requests
+def _snapshot_iso(kickoff_date):
+    """The ~opening snapshot time for a game: 6 days before kickoff at 18:00Z
+    (roughly when next week's lines are posted). None if the date is unparseable."""
     try:
         kd = datetime.strptime(str(kickoff_date)[:10], "%Y-%m-%d").replace(tzinfo=timezone.utc)
     except (ValueError, TypeError):
         return None
-    snap = (kd - timedelta(days=6)).replace(hour=18)  # ~Mon/Tue before the game
-    home_name, away_name = ABBR_TO_NAME.get(home_abbr), ABBR_TO_NAME.get(away_abbr)
+    return (kd - timedelta(days=6)).replace(hour=18, minute=0, second=0)
+
+
+def fetch_snapshot(snap_dt, api_key):
+    """One historical-odds snapshot for the whole NFL slate at `snap_dt`.
+    Returns {(home_name, away_name): event} or None. ONE call covers every game
+    sharing that snapshot time, so the whole slate costs one request."""
+    import requests
     url = "https://api.the-odds-api.com/v4/historical/sports/americanfootball_nfl/odds"
     params = {
         "apiKey": api_key, "regions": "us", "markets": "h2h,spreads,totals",
-        "oddsFormat": "american", "date": snap.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "oddsFormat": "american", "date": snap_dt.strftime("%Y-%m-%dT%H:%M:%SZ"),
     }
     try:
-        r = requests.get(url, params=params, timeout=15)
+        r = requests.get(url, params=params, timeout=25)
         if r.status_code != 200:
+            print(f"  [opening] snapshot {params['date']} -> HTTP {r.status_code}"
+                  f"{' (historical endpoint needs a paid plan)' if r.status_code in (401, 403) else ''}")
             return None
         payload = r.json()
         events = payload.get("data", payload) if isinstance(payload, dict) else payload
-        for ev in events or []:
-            if ev.get("home_team") == home_name and ev.get("away_team") == away_name:
-                return _avg_event_markets(ev, home_name, away_name)
-    except Exception:
+        return {(ev.get("home_team"), ev.get("away_team")): ev for ev in (events or [])}
+    except Exception as e:
+        print(f"  [opening] snapshot fetch failed: {e}")
         return None
-    return None
 
 
 def build_opening_lines(df, year, api_key):
-    """Return {Game ID: opening dict}, fetching only games not already cached."""
+    """Return {Game ID: opening dict}, fetching only games not already cached.
+    Games that share a snapshot time are fetched together (one API call per
+    distinct snapshot, not per game) to minimize historical-odds credits."""
+    from collections import defaultdict
     cache = load_opening_cache(year)
     if not api_key:
-        if cache:
-            print(f"  [opening] no ODDS_API_KEY — using {len(cache)} cached only.")
-        else:
-            print("  [opening] no ODDS_API_KEY and no cache — leaving blank.")
+        msg = (f"using {len(cache)} cached only." if cache
+               else "and no cache — leaving blank.")
+        print(f"  [opening] no ODDS_API_KEY — {msg}")
         return {k: v for k, v in cache.items()}
 
-    fetched = 0
+    now = datetime.now(timezone.utc)
+    groups = defaultdict(list)   # snapshot datetime -> [(gid, home_name, away_name)]
     for _, row in df.iterrows():
         gid = str(row.get("Game ID"))
         parsed = _parse_game_id(gid)
         if parsed is None or gid in cache:
             continue
-        # Only snapshot games whose open has already happened (kickoff - 6d <= now).
-        try:
-            kd = datetime.strptime(str(row.get("Date_x"))[:10], "%Y-%m-%d")
-        except (ValueError, TypeError):
-            continue
-        if (kd - timedelta(days=6)) > datetime.now():
+        snap = _snapshot_iso(row.get("Date_x"))
+        if snap is None or snap > now:     # not opened yet -> skip
             continue
         _, _, away_abbr, home_abbr = parsed
-        od = fetch_opening_line(gid, row.get("Date_x"), away_abbr, home_abbr, api_key)
-        if od:
+        groups[snap].append((gid, ABBR_TO_NAME.get(home_abbr), ABBR_TO_NAME.get(away_abbr)))
+
+    fetched, calls = 0, 0
+    for snap in sorted(groups):
+        events = fetch_snapshot(snap, api_key)
+        calls += 1
+        if not events:
+            continue
+        for gid, home_name, away_name in groups[snap]:
+            ev = events.get((home_name, away_name))
+            if ev is None:
+                continue
+            od = _avg_event_markets(ev, home_name, away_name)
             od["Game ID"] = gid
             cache[gid] = od
             fetched += 1
-    if fetched:
-        save_opening_cache(year, cache)
-        print(f"  [opening] fetched {fetched} new; {len(cache)} cached total.")
+        save_opening_cache(year, cache)    # incremental: resumable mid-run
+    if calls:
+        print(f"  [opening] {calls} snapshot call(s) -> {fetched} new games; "
+              f"{len(cache)} cached total.")
     else:
         print(f"  [opening] nothing new to fetch; {len(cache)} cached.")
+    return {k: v for k, v in cache.items()}
+
+
+def _flt(v):
+    try:
+        return None if (v is None or pd.isna(v)) else float(v)
+    except (TypeError, ValueError):
+        return None
+
+
+def capture_opening_from_current(df, year):
+    """Going-forward opening lines at NO extra API cost.
+
+    Snapshots the CURRENT posted line (already fetched cheaply by daily_2 into the
+    schedule) as the OPENING line, first-write-wins. Because the daily cycle runs
+    early in the week, the first time a game's line appears it is effectively the
+    opener; once cached it's never overwritten. Only upcoming games with a posted
+    line are captured (a finished game's stored line is its CLOSING number, which
+    we must not record as the opener — those come from the historical backfill)."""
+    cache = load_opening_cache(year)
+    today = datetime.now().date()
+
+    # Primary: use daily_2's own week logic to find the upcoming RAW NFL week
+    # (ctx.starting_week, which Game IDs use). This locks exactly the upcoming
+    # week's games, keeps a week "open" until its last game is done (so a
+    # rescheduled Tuesday game is still captured), and lets a Wed run grab what a
+    # Tue run missed. Falls back to a kickoff-day window if the context can't be
+    # resolved.
+    upcoming_week, mode = None, None
+    try:
+        from season_dates import resolve_week_context
+        ctx = resolve_week_context()
+        if int(getattr(ctx, "target_year", -1)) == int(year):
+            upcoming_week = int(ctx.starting_week)
+            mode = f"NFL week {upcoming_week}"
+    except Exception as e:
+        print(f"  [opening] week context unavailable ({type(e).__name__}: {e})")
+    if upcoming_week is None:
+        mode = f"{OPENING_WINDOW_DAYS}d window (fallback)"
+
+    captured = 0
+    for _, row in df.iterrows():
+        gid = str(row.get("Game ID"))
+        parsed = _parse_game_id(gid)
+        if parsed is None or gid in cache or _completed(row):
+            continue
+        g_year, g_week = parsed[0], parsed[1]
+        if upcoming_week is not None:
+            if g_year != int(year) or g_week != upcoming_week:
+                continue   # not the upcoming week
+        else:
+            # Fallback: only lock openers within the upcoming-week day window,
+            # skipping far-future full-season lines.
+            try:
+                kd = datetime.strptime(str(row.get("Date_x"))[:10], "%Y-%m-%d").date()
+            except (ValueError, TypeError):
+                continue
+            if not (0 <= (kd - today).days <= OPENING_WINDOW_DAYS):
+                continue
+        mag = _flt(row.get("Home Team Sportsbook Spread"))
+        total = _flt(row.get("Total Line"))
+        if mag is None or total is None:
+            continue   # line not posted yet
+        # Orient the home spread to a standard betting line via the favorite field
+        # (the raw sportsbook-spread SIGN is unreliable; its magnitude is not).
+        fav = _str(row.get("Sportsbook Favorite"))
+        home_name = _str(row.get("Home Team"))
+        away_name = _str(row.get("Away Team"))
+        if fav == home_name:
+            home_spread = -abs(mag)
+        elif fav == away_name:
+            home_spread = abs(mag)
+        else:
+            home_spread = -mag   # unknown favorite: fall back to raw sign
+        cache[gid] = {
+            "Game ID": gid,
+            "Opening Home Spread": round(home_spread, 4),
+            "Opening Total": round(total, 4),
+            "Opening Home Moneyline": _flt(row.get("Home Team Sportsbook Moneyline")),
+            "Opening Away Moneyline": _flt(row.get("Away Team Sportsbook Moneyline")),
+        }
+        captured += 1
+    if captured:
+        save_opening_cache(year, cache)
+        print(f"  [opening] captured {captured} opener(s) for {mode} from current "
+              f"lines (no API cost); {len(cache)} cached.")
+    else:
+        print(f"  [opening] no new openers to capture for {mode}; {len(cache)} cached.")
     return {k: v for k, v in cache.items()}
 
 
@@ -393,7 +509,10 @@ def enrich_df(df, year, api_key, do_weather=True):
     inj_index = build_injury_index(year)
     res_by_week, res_latest = build_reserve_index(year)
     sched_index = build_schedule_index(year)
-    opening = build_opening_lines(df, year, api_key)
+    # Going forward: capture opening lines from the current posted line (free).
+    # The paid historical fetch (build_opening_lines) is used only by the one-time
+    # backfill of past seasons.
+    opening = capture_opening_from_current(df, year)
 
     # Pre-create columns so partial fills still produce a consistent schema.
     newcols = [
