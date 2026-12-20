@@ -51,7 +51,7 @@ MANUAL_CURRENT_STARTERS = {
     'GB': [None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None],
     'HOU': [None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None],
     'IND': [None, None, None, None, None, None, None, None, None, None, None, 'A.Richardson', 'A.Richardson', 'A.Richardson', 'A.Richardson', 'A.Richardson', 'A.Richardson', 'A.Richardson'],
-    'JAX': [None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None],
+    'JAX': [None, None, None, None, None, None, None, None, None, None, None, None, None, None, 'Q.Ewers', None, None, None],
     'KC': [None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None],
     'LV': [None, None, None, None, None, None, None, None, None, 'F.Mendoza', 'F.Mendoza', 'F.Mendoza', 'F.Mendoza', 'F.Mendoza', 'F.Mendoza', 'F.Mendoza', 'F.Mendoza', 'F.Mendoza'],
     'LAC': [None, None, None, None, None, None, None, None, None, None, None, 'D.Uiagalelei', None, None, None, None, None, None],
