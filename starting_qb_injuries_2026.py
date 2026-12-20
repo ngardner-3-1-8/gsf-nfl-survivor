@@ -37,8 +37,8 @@ TYPICAL_STARTERS = {
 # MANUAL OVERRIDE: [Backup Name, Wk1, Wk2, Wk3, Wk4...]
 # True = Backup is starting, False = Typical Starter is playing
 MANUAL_CURRENT_STARTERS = {
-    'ARI': [None, None, None, None, None, None, None, None, 'G.Minshew', 'C.Beck', 'C.Beck', 'C.Beck', 'K.Slovis', 'C.Beck', 'C.Beck', 'C.Beck', 'C.Beck', 'C.Beck'],
-    'ATL': ['C.Rush', 'C.Rush', 'M.Penix', 'M.Penix', 'M.Penix', 'M.Penix', 'M.Penix', 'M.Penix', 'M.Penix', 'M.Penix', 'M.Penix', 'M.Penix', 'A.Dalton', 'A.Dalton', 'M.Penix', 'M.Penix', 'M.Penix', 'M.Penix'],
+    'ARI': [None, None, None, None, None, None, None, None, 'G.Minshew', 'C.Beck', 'C.Beck', 'C.Beck', 'K.Slovis', 'K.Slovis', 'K.Slovis', 'K.Slovis', 'K.Slovis', 'K.Slovis'],
+    'ATL': ['C.Rush', 'C.Rush', 'M.Penix', 'M.Penix', 'M.Penix', 'M.Penix', 'M.Penix', 'M.Penix', 'M.Penix', 'M.Penix', 'M.Penix', 'M.Penix', 'A.Dalton', 'A.Dalton', 'A.Dalton', 'A.Dalton', 'M.Penix', 'M.Penix'],
     'BAL': [None, None, None, None, 'T.Huntley', 'T.Huntley', 'T.Huntley', None, 'J.Fagnano', 'J.Brissett', 'J.Brissett', 'J.Brissett', 'J.Brissett', 'J.Brissett', 'J.Brissett', 'J.Brissett', 'J.Brissett', 'J.Brissett'],
     'BUF': [None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None],
     'CAR': [None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None],
