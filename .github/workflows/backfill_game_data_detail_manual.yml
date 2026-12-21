@@ -74,10 +74,13 @@ jobs:
       - name: Rebuild splits caches
         if: ${{ inputs.rebuild_caches }}
         run: |
-          python daily_6b_build_historical_splits.py
-          python daily_6c_build_qb_weather_splits.py
+          python build_historical_splits.py
+          python build_qb_weather_splits.py
 
       - name: Commit and Push Outputs
+        # always(): persist whatever was fetched even if the backfill errored
+        # partway, so credits aren't re-spent on a re-run (the cache is resumable).
+        if: always()
         run: |
           git config --global user.name 'GitHub Action'
           git config --global user.email 'action@github.com'
