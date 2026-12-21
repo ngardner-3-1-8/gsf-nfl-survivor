@@ -255,7 +255,9 @@ def load_opening_cache(year):
     if os.path.exists(path):
         try:
             df = pd.read_csv(path)
-            return {str(r["Game ID"]): r for _, r in df.iterrows()}
+            # Return plain dicts (not Series) so loaded + newly-fetched entries
+            # serialize together cleanly on save.
+            return {str(r["Game ID"]): r.to_dict() for _, r in df.iterrows()}
         except Exception:
             return {}
     return {}
@@ -265,7 +267,10 @@ def save_opening_cache(year, cache):
     if not cache:
         return
     os.makedirs(CACHE_DIR, exist_ok=True)
-    pd.DataFrame(list(cache.values())).to_csv(_opening_cache_path(year), index=False)
+    # Coerce every value to a plain dict (a loaded cache may hold Series) so a
+    # mix never breaks DataFrame construction.
+    rows = [dict(v) for v in cache.values()]
+    pd.DataFrame(rows).to_csv(_opening_cache_path(year), index=False)
 
 
 def _avg_event_markets(event, home_name, away_name):
