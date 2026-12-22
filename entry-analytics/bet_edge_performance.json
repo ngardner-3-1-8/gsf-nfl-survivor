@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-16T05:22:58+00:00",
+  "generated_at": "2026-12-22T17:54:40+00:00",
   "seasons_used": [
     2020,
     2021,
@@ -25,32 +25,32 @@
       "lifetime": {
         "0.0\u20131.0": {
           "wins": 116,
-          "losses": 122,
+          "losses": 124,
           "pushes": 3,
-          "n": 241,
-          "win_pct": 48.7,
-          "units": -1820.0,
+          "n": 243,
+          "win_pct": 48.3,
+          "units": -2040.0,
           "kelly": 1107.47,
-          "avg_kelly_pct": 0.16
+          "avg_kelly_pct": 0.15
         },
         "1.0\u20132.0": {
-          "wins": 116,
-          "losses": 119,
+          "wins": 119,
+          "losses": 120,
           "pushes": 5,
-          "n": 240,
-          "win_pct": 49.4,
-          "units": -1490.0,
-          "kelly": 2277.81,
+          "n": 244,
+          "win_pct": 49.8,
+          "units": -1300.0,
+          "kelly": 2332.94,
           "avg_kelly_pct": 1.02
         },
         "2.0\u20133.0": {
           "wins": 118,
-          "losses": 92,
+          "losses": 93,
           "pushes": 3,
-          "n": 213,
-          "win_pct": 56.2,
-          "units": 1680.0,
-          "kelly": 4650.95,
+          "n": 214,
+          "win_pct": 55.9,
+          "units": 1570.0,
+          "kelly": 4298.2,
           "avg_kelly_pct": 2.31
         },
         "3.0\u20134.0": {
@@ -64,14 +64,14 @@
           "avg_kelly_pct": 3.68
         },
         "4.0+": {
-          "wins": 503,
-          "losses": 375,
+          "wins": 509,
+          "losses": 378,
           "pushes": 16,
-          "n": 894,
-          "win_pct": 57.3,
-          "units": 9050.0,
-          "kelly": 98953.94,
-          "avg_kelly_pct": 8.42
+          "n": 903,
+          "win_pct": 57.4,
+          "units": 9320.0,
+          "kelly": 100616.73,
+          "avg_kelly_pct": 8.45
         }
       },
       "by_year": {
@@ -390,33 +390,33 @@
         "2026": {
           "0.0\u20131.0": {
             "wins": 17,
-            "losses": 22,
+            "losses": 24,
             "pushes": 1,
-            "n": 40,
-            "win_pct": 43.6,
-            "units": -720.0,
+            "n": 42,
+            "win_pct": 41.5,
+            "units": -940.0,
             "kelly": -326.9,
-            "avg_kelly_pct": 0.32
+            "avg_kelly_pct": 0.3
           },
           "1.0\u20132.0": {
-            "wins": 15,
-            "losses": 13,
+            "wins": 18,
+            "losses": 14,
             "pushes": 0,
-            "n": 28,
-            "win_pct": 53.6,
-            "units": 70.0,
-            "kelly": 395.95,
-            "avg_kelly_pct": 1.43
+            "n": 32,
+            "win_pct": 56.2,
+            "units": 260.0,
+            "kelly": 451.08,
+            "avg_kelly_pct": 1.41
           },
           "2.0\u20133.0": {
             "wins": 16,
-            "losses": 7,
+            "losses": 8,
             "pushes": 0,
-            "n": 23,
-            "win_pct": 69.6,
-            "units": 830.0,
-            "kelly": 2854.62,
-            "avg_kelly_pct": 2.55
+            "n": 24,
+            "win_pct": 66.7,
+            "units": 720.0,
+            "kelly": 2501.87,
+            "avg_kelly_pct": 2.6
           },
           "3.0\u20134.0": {
             "wins": 24,
@@ -429,14 +429,14 @@
             "avg_kelly_pct": 4.21
           },
           "4.0+": {
-            "wins": 50,
-            "losses": 27,
+            "wins": 56,
+            "losses": 30,
             "pushes": 2,
-            "n": 79,
-            "win_pct": 64.9,
-            "units": 2030.0,
-            "kelly": 21560.45,
-            "avg_kelly_pct": 8.65
+            "n": 88,
+            "win_pct": 65.1,
+            "units": 2300.0,
+            "kelly": 23223.24,
+            "avg_kelly_pct": 8.88
           }
         }
       }
@@ -454,54 +454,54 @@
       "min_year": null,
       "lifetime": {
         "0.0\u20131.0": {
-          "wins": 164,
-          "losses": 162,
+          "wins": 165,
+          "losses": 163,
           "pushes": 4,
-          "n": 330,
+          "n": 332,
           "win_pct": 50.3,
-          "units": -1420.0,
-          "kelly": 17576.91,
-          "avg_kelly_pct": 2.25
+          "units": -1430.0,
+          "kelly": 17480.13,
+          "avg_kelly_pct": 2.28
         },
         "1.0\u20132.0": {
-          "wins": 171,
+          "wins": 172,
           "losses": 140,
           "pushes": 5,
-          "n": 316,
-          "win_pct": 55.0,
-          "units": 1700.0,
+          "n": 317,
+          "win_pct": 55.1,
+          "units": 1800.0,
           "kelly": 21409.31,
-          "avg_kelly_pct": 2.52
+          "avg_kelly_pct": 2.51
         },
         "2.0\u20133.0": {
-          "wins": 125,
-          "losses": 143,
+          "wins": 126,
+          "losses": 144,
           "pushes": 5,
-          "n": 273,
-          "win_pct": 46.6,
-          "units": -3230.0,
-          "kelly": 30529.35,
-          "avg_kelly_pct": 3.35
+          "n": 275,
+          "win_pct": 46.7,
+          "units": -3240.0,
+          "kelly": 30650.53,
+          "avg_kelly_pct": 3.33
         },
         "3.0\u20134.0": {
-          "wins": 127,
-          "losses": 119,
+          "wins": 128,
+          "losses": 120,
           "pushes": 1,
-          "n": 247,
+          "n": 249,
           "win_pct": 51.6,
-          "units": -390.0,
-          "kelly": 11608.43,
-          "avg_kelly_pct": 3.42
+          "units": -400.0,
+          "kelly": 12008.2,
+          "avg_kelly_pct": 3.43
         },
         "4.0+": {
-          "wins": 283,
-          "losses": 348,
+          "wins": 289,
+          "losses": 351,
           "pushes": 14,
-          "n": 645,
-          "win_pct": 44.8,
-          "units": -9980.0,
-          "kelly": -20098.2,
-          "avg_kelly_pct": 5.15
+          "n": 654,
+          "win_pct": 45.2,
+          "units": -9710.0,
+          "kelly": -18804.44,
+          "avg_kelly_pct": 5.2
         }
       },
       "by_year": {
@@ -819,54 +819,54 @@
         },
         "2026": {
           "0.0\u20131.0": {
-            "wins": 15,
-            "losses": 18,
+            "wins": 16,
+            "losses": 19,
             "pushes": 0,
-            "n": 33,
-            "win_pct": 45.5,
-            "units": -480.0,
-            "kelly": 2094.11,
-            "avg_kelly_pct": 2.2
+            "n": 35,
+            "win_pct": 45.7,
+            "units": -490.0,
+            "kelly": 1997.33,
+            "avg_kelly_pct": 2.44
           },
           "1.0\u20132.0": {
-            "wins": 30,
+            "wins": 31,
             "losses": 25,
             "pushes": 1,
-            "n": 56,
-            "win_pct": 54.5,
-            "units": 250.0,
+            "n": 57,
+            "win_pct": 55.4,
+            "units": 350.0,
             "kelly": 2469.33,
-            "avg_kelly_pct": 2.08
+            "avg_kelly_pct": 2.04
           },
           "2.0\u20133.0": {
-            "wins": 20,
-            "losses": 17,
+            "wins": 21,
+            "losses": 18,
             "pushes": 0,
-            "n": 37,
-            "win_pct": 54.1,
-            "units": 130.0,
-            "kelly": 8671.95,
-            "avg_kelly_pct": 3.7
+            "n": 39,
+            "win_pct": 53.8,
+            "units": 120.0,
+            "kelly": 8793.13,
+            "avg_kelly_pct": 3.54
           },
           "3.0\u20134.0": {
-            "wins": 12,
-            "losses": 12,
+            "wins": 13,
+            "losses": 13,
             "pushes": 0,
-            "n": 24,
+            "n": 26,
             "win_pct": 50.0,
-            "units": -120.0,
-            "kelly": 928.85,
-            "avg_kelly_pct": 3.41
+            "units": -130.0,
+            "kelly": 1328.62,
+            "avg_kelly_pct": 3.48
           },
           "4.0+": {
-            "wins": 30,
-            "losses": 21,
+            "wins": 36,
+            "losses": 24,
             "pushes": 2,
-            "n": 53,
-            "win_pct": 58.8,
-            "units": 690.0,
-            "kelly": 12361.68,
-            "avg_kelly_pct": 5.5
+            "n": 62,
+            "win_pct": 60.0,
+            "units": 960.0,
+            "kelly": 13655.44,
+            "avg_kelly_pct": 5.99
           }
         }
       }
@@ -884,107 +884,107 @@
       "min_year": 2026,
       "lifetime": {
         "0.0\u20131.0": {
-          "wins": 28,
+          "wins": 32,
           "losses": 26,
           "pushes": 0,
-          "n": 54,
-          "win_pct": 51.9,
-          "units": -60.0,
-          "kelly": 518.22,
-          "avg_kelly_pct": 1.46
+          "n": 58,
+          "win_pct": 55.2,
+          "units": 340.0,
+          "kelly": 1087.08,
+          "avg_kelly_pct": 1.47
         },
         "1.0\u20132.0": {
-          "wins": 26,
-          "losses": 20,
+          "wins": 28,
+          "losses": 21,
           "pushes": 1,
-          "n": 47,
-          "win_pct": 56.5,
-          "units": 400.0,
-          "kelly": 8528.07,
-          "avg_kelly_pct": 3.98
+          "n": 50,
+          "win_pct": 57.1,
+          "units": 490.0,
+          "kelly": 8599.24,
+          "avg_kelly_pct": 4.04
         },
         "2.0\u20133.0": {
-          "wins": 15,
+          "wins": 16,
           "losses": 18,
           "pushes": 0,
-          "n": 33,
-          "win_pct": 45.5,
-          "units": -480.0,
-          "kelly": 5816.56,
-          "avg_kelly_pct": 2.7
+          "n": 34,
+          "win_pct": 47.1,
+          "units": -380.0,
+          "kelly": 5937.74,
+          "avg_kelly_pct": 2.66
         },
         "3.0\u20134.0": {
           "wins": 10,
-          "losses": 10,
+          "losses": 12,
           "pushes": 0,
-          "n": 20,
-          "win_pct": 50.0,
-          "units": -100.0,
-          "kelly": 6182.09,
-          "avg_kelly_pct": 4.62
+          "n": 22,
+          "win_pct": 45.5,
+          "units": -320.0,
+          "kelly": 5980.54,
+          "avg_kelly_pct": 4.29
         },
         "4.0+": {
-          "wins": 18,
-          "losses": 29,
+          "wins": 22,
+          "losses": 31,
           "pushes": 2,
-          "n": 49,
-          "win_pct": 38.3,
-          "units": -1390.0,
-          "kelly": 317.07,
-          "avg_kelly_pct": 4.06
+          "n": 55,
+          "win_pct": 41.5,
+          "units": -1210.0,
+          "kelly": 1475.33,
+          "avg_kelly_pct": 5.04
         }
       },
       "by_year": {
         "2026": {
           "0.0\u20131.0": {
-            "wins": 28,
+            "wins": 32,
             "losses": 26,
             "pushes": 0,
-            "n": 54,
-            "win_pct": 51.9,
-            "units": -60.0,
-            "kelly": 518.22,
-            "avg_kelly_pct": 1.46
+            "n": 58,
+            "win_pct": 55.2,
+            "units": 340.0,
+            "kelly": 1087.08,
+            "avg_kelly_pct": 1.47
           },
           "1.0\u20132.0": {
-            "wins": 26,
-            "losses": 20,
+            "wins": 28,
+            "losses": 21,
             "pushes": 1,
-            "n": 47,
-            "win_pct": 56.5,
-            "units": 400.0,
-            "kelly": 8528.07,
-            "avg_kelly_pct": 3.98
+            "n": 50,
+            "win_pct": 57.1,
+            "units": 490.0,
+            "kelly": 8599.24,
+            "avg_kelly_pct": 4.04
           },
           "2.0\u20133.0": {
-            "wins": 15,
+            "wins": 16,
             "losses": 18,
             "pushes": 0,
-            "n": 33,
-            "win_pct": 45.5,
-            "units": -480.0,
-            "kelly": 5816.56,
-            "avg_kelly_pct": 2.7
+            "n": 34,
+            "win_pct": 47.1,
+            "units": -380.0,
+            "kelly": 5937.74,
+            "avg_kelly_pct": 2.66
           },
           "3.0\u20134.0": {
             "wins": 10,
-            "losses": 10,
+            "losses": 12,
             "pushes": 0,
-            "n": 20,
-            "win_pct": 50.0,
-            "units": -100.0,
-            "kelly": 6182.09,
-            "avg_kelly_pct": 4.62
+            "n": 22,
+            "win_pct": 45.5,
+            "units": -320.0,
+            "kelly": 5980.54,
+            "avg_kelly_pct": 4.29
           },
           "4.0+": {
-            "wins": 18,
-            "losses": 29,
+            "wins": 22,
+            "losses": 31,
             "pushes": 2,
-            "n": 49,
-            "win_pct": 38.3,
-            "units": -1390.0,
-            "kelly": 317.07,
-            "avg_kelly_pct": 4.06
+            "n": 55,
+            "win_pct": 41.5,
+            "units": -1210.0,
+            "kelly": 1475.33,
+            "avg_kelly_pct": 5.04
           }
         }
       }
@@ -1002,24 +1002,24 @@
       "min_year": null,
       "lifetime": {
         "0\u20135%": {
-          "wins": 225,
-          "losses": 197,
-          "pushes": 1,
-          "n": 423,
-          "win_pct": 53.3,
-          "units": 4321.01,
-          "kelly": 4711.43,
+          "wins": 226,
+          "losses": 199,
+          "pushes": 2,
+          "n": 427,
+          "win_pct": 53.2,
+          "units": 4221.01,
+          "kelly": 4456.04,
           "avg_kelly_pct": 1.75
         },
         "5\u201310%": {
-          "wins": 187,
+          "wins": 190,
           "losses": 207,
           "pushes": 1,
-          "n": 395,
-          "win_pct": 47.5,
-          "units": -1415.49,
-          "kelly": 4468.41,
-          "avg_kelly_pct": 4.01
+          "n": 398,
+          "win_pct": 47.9,
+          "units": -683.49,
+          "kelly": 6391.75,
+          "avg_kelly_pct": 4.03
         },
         "10\u201315%": {
           "wins": 149,
@@ -1033,23 +1033,23 @@
         },
         "15\u201320%": {
           "wins": 90,
-          "losses": 90,
+          "losses": 91,
           "pushes": 2,
-          "n": 182,
-          "win_pct": 50.0,
-          "units": 2578.0,
-          "kelly": 25505.17,
+          "n": 183,
+          "win_pct": 49.7,
+          "units": 2478.0,
+          "kelly": 24797.41,
           "avg_kelly_pct": 7.56
         },
         "20%+": {
-          "wins": 148,
-          "losses": 165,
+          "wins": 153,
+          "losses": 166,
           "pushes": 1,
-          "n": 314,
-          "win_pct": 47.3,
-          "units": 7872.18,
-          "kelly": 114533.05,
-          "avg_kelly_pct": 10.34
+          "n": 320,
+          "win_pct": 48.0,
+          "units": 8441.78,
+          "kelly": 120065.68,
+          "avg_kelly_pct": 10.28
         }
       },
       "by_year": {
@@ -1367,24 +1367,24 @@
         },
         "2026": {
           "0\u20135%": {
-            "wins": 38,
-            "losses": 24,
-            "pushes": 1,
-            "n": 63,
-            "win_pct": 61.3,
-            "units": 1924.28,
-            "kelly": 697.02,
-            "avg_kelly_pct": 1.64
+            "wins": 39,
+            "losses": 26,
+            "pushes": 2,
+            "n": 67,
+            "win_pct": 60.0,
+            "units": 1824.28,
+            "kelly": 441.63,
+            "avg_kelly_pct": 1.61
           },
           "5\u201310%": {
-            "wins": 24,
+            "wins": 27,
             "losses": 24,
             "pushes": 0,
-            "n": 48,
-            "win_pct": 50.0,
-            "units": -371.71,
-            "kelly": -1950.67,
-            "avg_kelly_pct": 4.54
+            "n": 51,
+            "win_pct": 52.9,
+            "units": 360.29,
+            "kelly": -27.34,
+            "avg_kelly_pct": 4.69
           },
           "10\u201315%": {
             "wins": 16,
@@ -1398,23 +1398,23 @@
           },
           "15\u201320%": {
             "wins": 10,
-            "losses": 5,
-            "pushes": 0,
-            "n": 15,
-            "win_pct": 66.7,
-            "units": 725.73,
-            "kelly": 4150.75,
-            "avg_kelly_pct": 9.17
-          },
-          "20%+": {
-            "wins": 8,
-            "losses": 8,
+            "losses": 6,
             "pushes": 0,
             "n": 16,
-            "win_pct": 50.0,
-            "units": 488.43,
-            "kelly": 7839.28,
-            "avg_kelly_pct": 12.55
+            "win_pct": 62.5,
+            "units": 625.73,
+            "kelly": 3443.0,
+            "avg_kelly_pct": 9.04
+          },
+          "20%+": {
+            "wins": 13,
+            "losses": 9,
+            "pushes": 0,
+            "n": 22,
+            "win_pct": 59.1,
+            "units": 1058.03,
+            "kelly": 13371.92,
+            "avg_kelly_pct": 11.02
           }
         }
       }
@@ -1432,54 +1432,54 @@
       "min_year": null,
       "lifetime": {
         "0\u20135%": {
-          "wins": 250,
-          "losses": 274,
-          "pushes": 1,
-          "n": 525,
-          "win_pct": 47.7,
-          "units": -2280.92,
-          "kelly": 43702.63,
-          "avg_kelly_pct": 2.83
+          "wins": 252,
+          "losses": 275,
+          "pushes": 2,
+          "n": 529,
+          "win_pct": 47.8,
+          "units": -2354.78,
+          "kelly": 43999.24,
+          "avg_kelly_pct": 2.84
         },
         "5\u201310%": {
           "wins": 194,
-          "losses": 245,
+          "losses": 246,
           "pushes": 2,
-          "n": 441,
-          "win_pct": 44.2,
-          "units": -3090.92,
-          "kelly": 34313.02,
+          "n": 442,
+          "win_pct": 44.1,
+          "units": -3200.92,
+          "kelly": 34121.7,
           "avg_kelly_pct": 3.47
         },
         "10\u201315%": {
-          "wins": 106,
-          "losses": 152,
+          "wins": 109,
+          "losses": 153,
           "pushes": 0,
-          "n": 258,
-          "win_pct": 41.1,
-          "units": -4246.6,
-          "kelly": 5917.99,
-          "avg_kelly_pct": 3.87
+          "n": 262,
+          "win_pct": 41.6,
+          "units": -3856.05,
+          "kelly": 8711.57,
+          "avg_kelly_pct": 3.89
         },
         "15\u201320%": {
-          "wins": 59,
+          "wins": 63,
           "losses": 101,
           "pushes": 1,
-          "n": 161,
-          "win_pct": 36.9,
-          "units": -2902.69,
-          "kelly": -1569.45,
-          "avg_kelly_pct": 4.39
+          "n": 165,
+          "win_pct": 38.4,
+          "units": -1760.89,
+          "kelly": 2504.36,
+          "avg_kelly_pct": 4.41
         },
         "20%+": {
-          "wins": 93,
-          "losses": 121,
+          "wins": 94,
+          "losses": 122,
           "pushes": 0,
-          "n": 214,
+          "n": 216,
           "win_pct": 43.5,
-          "units": 1754.39,
-          "kelly": 31838.04,
-          "avg_kelly_pct": 5.68
+          "units": 1683.54,
+          "kelly": 32049.79,
+          "avg_kelly_pct": 5.65
         }
       },
       "by_year": {
@@ -1797,54 +1797,54 @@
         },
         "2026": {
           "0\u20135%": {
-            "wins": 45,
-            "losses": 37,
-            "pushes": 0,
-            "n": 82,
-            "win_pct": 54.9,
-            "units": 177.25,
-            "kelly": 2037.93,
-            "avg_kelly_pct": 2.81
+            "wins": 47,
+            "losses": 38,
+            "pushes": 1,
+            "n": 86,
+            "win_pct": 55.3,
+            "units": 103.39,
+            "kelly": 2334.54,
+            "avg_kelly_pct": 2.86
           },
           "5\u201310%": {
             "wins": 18,
-            "losses": 28,
+            "losses": 29,
             "pushes": 1,
-            "n": 47,
-            "win_pct": 39.1,
-            "units": -1076.78,
-            "kelly": -2706.59,
-            "avg_kelly_pct": 2.92
+            "n": 48,
+            "win_pct": 38.3,
+            "units": -1186.78,
+            "kelly": -2897.91,
+            "avg_kelly_pct": 2.9
           },
           "10\u201315%": {
-            "wins": 16,
-            "losses": 14,
+            "wins": 19,
+            "losses": 15,
             "pushes": 0,
-            "n": 30,
-            "win_pct": 53.3,
-            "units": 501.91,
-            "kelly": 1971.06,
-            "avg_kelly_pct": 4.66
+            "n": 34,
+            "win_pct": 55.9,
+            "units": 892.46,
+            "kelly": 4764.64,
+            "avg_kelly_pct": 4.76
           },
           "15\u201320%": {
-            "wins": 8,
+            "wins": 12,
             "losses": 3,
             "pushes": 0,
-            "n": 11,
-            "win_pct": 72.7,
-            "units": 1325.33,
-            "kelly": 5853.39,
-            "avg_kelly_pct": 5.82
+            "n": 15,
+            "win_pct": 80.0,
+            "units": 2467.13,
+            "kelly": 9927.2,
+            "avg_kelly_pct": 5.63
           },
           "20%+": {
-            "wins": 5,
-            "losses": 4,
+            "wins": 6,
+            "losses": 5,
             "pushes": 0,
-            "n": 9,
-            "win_pct": 55.6,
-            "units": 731.54,
-            "kelly": 7499.67,
-            "avg_kelly_pct": 6.02
+            "n": 11,
+            "win_pct": 54.5,
+            "units": 660.69,
+            "kelly": 7711.41,
+            "avg_kelly_pct": 5.46
           }
         }
       }
@@ -1862,24 +1862,24 @@
       "min_year": 2026,
       "lifetime": {
         "0\u20135%": {
-          "wins": 38,
-          "losses": 30,
-          "pushes": 0,
-          "n": 68,
-          "win_pct": 55.9,
-          "units": 951.7,
-          "kelly": 527.61,
-          "avg_kelly_pct": 3.43
+          "wins": 41,
+          "losses": 33,
+          "pushes": 1,
+          "n": 75,
+          "win_pct": 55.4,
+          "units": 1174.07,
+          "kelly": 1769.18,
+          "avg_kelly_pct": 3.55
         },
         "5\u201310%": {
-          "wins": 21,
-          "losses": 26,
+          "wins": 24,
+          "losses": 27,
           "pushes": 0,
-          "n": 47,
-          "win_pct": 44.7,
-          "units": 112.73,
-          "kelly": 10553.51,
-          "avg_kelly_pct": 3.51
+          "n": 51,
+          "win_pct": 47.1,
+          "units": 747.48,
+          "kelly": 12550.22,
+          "avg_kelly_pct": 3.56
         },
         "10\u201315%": {
           "wins": 10,
@@ -1892,47 +1892,47 @@
           "avg_kelly_pct": 2.38
         },
         "15\u201320%": {
-          "wins": 7,
+          "wins": 9,
           "losses": 9,
           "pushes": 0,
-          "n": 16,
-          "win_pct": 43.8,
-          "units": 805.1,
-          "kelly": 273.04,
-          "avg_kelly_pct": 3.9
+          "n": 18,
+          "win_pct": 50.0,
+          "units": 1171.4,
+          "kelly": 3299.68,
+          "avg_kelly_pct": 4.47
         },
         "20%+": {
-          "wins": 3,
-          "losses": 6,
+          "wins": 4,
+          "losses": 7,
           "pushes": 0,
-          "n": 9,
-          "win_pct": 33.3,
-          "units": 324.5,
-          "kelly": 3931.1,
-          "avg_kelly_pct": 5.36
+          "n": 11,
+          "win_pct": 36.4,
+          "units": 253.65,
+          "kelly": 4142.84,
+          "avg_kelly_pct": 4.92
         }
       },
       "by_year": {
         "2026": {
           "0\u20135%": {
-            "wins": 38,
-            "losses": 30,
-            "pushes": 0,
-            "n": 68,
-            "win_pct": 55.9,
-            "units": 951.7,
-            "kelly": 527.61,
-            "avg_kelly_pct": 3.43
+            "wins": 41,
+            "losses": 33,
+            "pushes": 1,
+            "n": 75,
+            "win_pct": 55.4,
+            "units": 1174.07,
+            "kelly": 1769.18,
+            "avg_kelly_pct": 3.55
           },
           "5\u201310%": {
-            "wins": 21,
-            "losses": 26,
+            "wins": 24,
+            "losses": 27,
             "pushes": 0,
-            "n": 47,
-            "win_pct": 44.7,
-            "units": 112.73,
-            "kelly": 10553.51,
-            "avg_kelly_pct": 3.51
+            "n": 51,
+            "win_pct": 47.1,
+            "units": 747.48,
+            "kelly": 12550.22,
+            "avg_kelly_pct": 3.56
           },
           "10\u201315%": {
             "wins": 10,
@@ -1945,24 +1945,24 @@
             "avg_kelly_pct": 2.38
           },
           "15\u201320%": {
-            "wins": 7,
+            "wins": 9,
             "losses": 9,
             "pushes": 0,
-            "n": 16,
-            "win_pct": 43.8,
-            "units": 805.1,
-            "kelly": 273.04,
-            "avg_kelly_pct": 3.9
+            "n": 18,
+            "win_pct": 50.0,
+            "units": 1171.4,
+            "kelly": 3299.68,
+            "avg_kelly_pct": 4.47
           },
           "20%+": {
-            "wins": 3,
-            "losses": 6,
+            "wins": 4,
+            "losses": 7,
             "pushes": 0,
-            "n": 9,
-            "win_pct": 33.3,
-            "units": 324.5,
-            "kelly": 3931.1,
-            "avg_kelly_pct": 5.36
+            "n": 11,
+            "win_pct": 36.4,
+            "units": 253.65,
+            "kelly": 4142.84,
+            "avg_kelly_pct": 4.92
           }
         }
       }
@@ -1980,24 +1980,24 @@
       "min_year": null,
       "lifetime": {
         "0.0\u20131.0": {
-          "wins": 129,
+          "wins": 130,
           "losses": 119,
           "pushes": 5,
-          "n": 253,
-          "win_pct": 52.0,
-          "units": -190.0,
+          "n": 254,
+          "win_pct": 52.2,
+          "units": -90.0,
           "kelly": 157.64,
           "avg_kelly_pct": 0.18
         },
         "1.0\u20132.0": {
-          "wins": 122,
-          "losses": 103,
+          "wins": 126,
+          "losses": 104,
           "pushes": 4,
-          "n": 229,
-          "win_pct": 54.2,
-          "units": 870.0,
-          "kelly": 2119.32,
-          "avg_kelly_pct": 1.0
+          "n": 234,
+          "win_pct": 54.8,
+          "units": 1160.0,
+          "kelly": 2289.76,
+          "avg_kelly_pct": 0.99
         },
         "2.0\u20133.0": {
           "wins": 128,
@@ -2010,24 +2010,24 @@
           "avg_kelly_pct": 2.35
         },
         "3.0\u20135.0": {
-          "wins": 222,
-          "losses": 190,
+          "wins": 223,
+          "losses": 192,
           "pushes": 6,
-          "n": 418,
-          "win_pct": 53.9,
-          "units": 1300.0,
-          "kelly": 10934.43,
+          "n": 421,
+          "win_pct": 53.7,
+          "units": 1180.0,
+          "kelly": 10642.87,
           "avg_kelly_pct": 4.45
         },
         "5.0+": {
-          "wins": 351,
-          "losses": 299,
+          "wins": 354,
+          "losses": 303,
           "pushes": 1,
-          "n": 651,
-          "win_pct": 54.0,
-          "units": 2210.0,
-          "kelly": 32431.86,
-          "avg_kelly_pct": 10.09
+          "n": 658,
+          "win_pct": 53.9,
+          "units": 2070.0,
+          "kelly": 31705.13,
+          "avg_kelly_pct": 10.12
         }
       },
       "by_year": {
@@ -2345,24 +2345,24 @@
         },
         "2026": {
           "0.0\u20131.0": {
-            "wins": 16,
+            "wins": 17,
             "losses": 12,
             "pushes": 0,
-            "n": 28,
-            "win_pct": 57.1,
-            "units": 280.0,
+            "n": 29,
+            "win_pct": 58.6,
+            "units": 380.0,
             "kelly": 32.66,
             "avg_kelly_pct": 0.18
           },
           "1.0\u20132.0": {
-            "wins": 13,
-            "losses": 16,
+            "wins": 17,
+            "losses": 17,
             "pushes": 0,
-            "n": 29,
-            "win_pct": 44.8,
-            "units": -460.0,
-            "kelly": -545.08,
-            "avg_kelly_pct": 0.98
+            "n": 34,
+            "win_pct": 50.0,
+            "units": -170.0,
+            "kelly": -374.64,
+            "avg_kelly_pct": 0.91
           },
           "2.0\u20133.0": {
             "wins": 13,
@@ -2375,24 +2375,24 @@
             "avg_kelly_pct": 2.65
           },
           "3.0\u20135.0": {
-            "wins": 20,
-            "losses": 21,
+            "wins": 21,
+            "losses": 23,
             "pushes": 1,
-            "n": 42,
-            "win_pct": 48.8,
-            "units": -310.0,
-            "kelly": 9.11,
-            "avg_kelly_pct": 4.58
+            "n": 45,
+            "win_pct": 47.7,
+            "units": -430.0,
+            "kelly": -282.45,
+            "avg_kelly_pct": 4.62
           },
           "5.0+": {
-            "wins": 46,
-            "losses": 32,
+            "wins": 49,
+            "losses": 36,
             "pushes": 0,
-            "n": 78,
-            "win_pct": 59.0,
-            "units": 1080.0,
-            "kelly": 7625.95,
-            "avg_kelly_pct": 10.0
+            "n": 85,
+            "win_pct": 57.6,
+            "units": 940.0,
+            "kelly": 6899.22,
+            "avg_kelly_pct": 10.25
           }
         }
       }
@@ -2410,24 +2410,24 @@
       "min_year": null,
       "lifetime": {
         "0.0\u20131.0": {
-          "wins": 78,
+          "wins": 79,
           "losses": 55,
           "pushes": 4,
-          "n": 137,
-          "win_pct": 58.6,
-          "units": 1750.0,
+          "n": 138,
+          "win_pct": 59.0,
+          "units": 1850.0,
           "kelly": 391.14,
           "avg_kelly_pct": 0.18
         },
         "1.0\u20132.0": {
-          "wins": 57,
-          "losses": 66,
+          "wins": 60,
+          "losses": 67,
           "pushes": 1,
-          "n": 124,
-          "win_pct": 46.3,
-          "units": -1560.0,
-          "kelly": -1345.38,
-          "avg_kelly_pct": 0.67
+          "n": 128,
+          "win_pct": 47.2,
+          "units": -1370.0,
+          "kelly": -1257.94,
+          "avg_kelly_pct": 0.66
         },
         "2.0\u20133.0": {
           "wins": 69,
@@ -2440,24 +2440,24 @@
           "avg_kelly_pct": 2.01
         },
         "3.0\u20135.0": {
-          "wins": 136,
-          "losses": 138,
+          "wins": 137,
+          "losses": 140,
           "pushes": 5,
-          "n": 279,
-          "win_pct": 49.6,
-          "units": -1580.0,
-          "kelly": -2252.16,
-          "avg_kelly_pct": 4.28
+          "n": 282,
+          "win_pct": 49.5,
+          "units": -1700.0,
+          "kelly": -2543.72,
+          "avg_kelly_pct": 4.29
         },
         "5.0+": {
-          "wins": 279,
-          "losses": 240,
+          "wins": 282,
+          "losses": 242,
           "pushes": 1,
-          "n": 520,
+          "n": 525,
           "win_pct": 53.8,
-          "units": 1500.0,
-          "kelly": 25784.78,
-          "avg_kelly_pct": 10.21
+          "units": 1580.0,
+          "kelly": 28294.05,
+          "avg_kelly_pct": 10.23
         }
       },
       "by_year": {
@@ -2775,24 +2775,24 @@
         },
         "2026": {
           "0.0\u20131.0": {
-            "wins": 10,
+            "wins": 11,
             "losses": 4,
             "pushes": 0,
-            "n": 14,
-            "win_pct": 71.4,
-            "units": 560.0,
+            "n": 15,
+            "win_pct": 73.3,
+            "units": 660.0,
             "kelly": 138.36,
-            "avg_kelly_pct": 0.11
+            "avg_kelly_pct": 0.1
           },
           "1.0\u20132.0": {
-            "wins": 7,
-            "losses": 13,
+            "wins": 10,
+            "losses": 14,
             "pushes": 0,
-            "n": 20,
-            "win_pct": 35.0,
-            "units": -730.0,
-            "kelly": -641.13,
-            "avg_kelly_pct": 0.85
+            "n": 24,
+            "win_pct": 41.7,
+            "units": -540.0,
+            "kelly": -553.68,
+            "avg_kelly_pct": 0.77
           },
           "2.0\u20133.0": {
             "wins": 9,
@@ -2805,24 +2805,24 @@
             "avg_kelly_pct": 2.43
           },
           "3.0\u20135.0": {
-            "wins": 20,
-            "losses": 19,
+            "wins": 21,
+            "losses": 21,
             "pushes": 1,
-            "n": 40,
-            "win_pct": 51.3,
-            "units": -90.0,
-            "kelly": 1147.21,
-            "avg_kelly_pct": 4.53
+            "n": 43,
+            "win_pct": 50.0,
+            "units": -210.0,
+            "kelly": 855.65,
+            "avg_kelly_pct": 4.57
           },
           "5.0+": {
-            "wins": 44,
-            "losses": 31,
+            "wins": 47,
+            "losses": 33,
             "pushes": 0,
-            "n": 75,
-            "win_pct": 58.7,
-            "units": 990.0,
-            "kelly": 6705.61,
-            "avg_kelly_pct": 9.98
+            "n": 80,
+            "win_pct": 58.8,
+            "units": 1070.0,
+            "kelly": 9214.89,
+            "avg_kelly_pct": 10.09
           }
         }
       }
@@ -2850,13 +2850,13 @@
           "avg_kelly_pct": 0.18
         },
         "1.0\u20132.0": {
-          "wins": 65,
+          "wins": 66,
           "losses": 37,
           "pushes": 3,
-          "n": 105,
-          "win_pct": 63.7,
-          "units": 2430.0,
-          "kelly": 3464.7,
+          "n": 106,
+          "win_pct": 64.1,
+          "units": 2530.0,
+          "kelly": 3547.7,
           "avg_kelly_pct": 1.4
         },
         "2.0\u20133.0": {
@@ -2881,13 +2881,13 @@
         },
         "5.0+": {
           "wins": 72,
-          "losses": 59,
+          "losses": 61,
           "pushes": 0,
-          "n": 131,
-          "win_pct": 55.0,
-          "units": 710.0,
-          "kelly": 6647.08,
-          "avg_kelly_pct": 9.6
+          "n": 133,
+          "win_pct": 54.1,
+          "units": 490.0,
+          "kelly": 3411.08,
+          "avg_kelly_pct": 9.7
         }
       },
       "by_year": {
@@ -3215,14 +3215,14 @@
             "avg_kelly_pct": 0.26
           },
           "1.0\u20132.0": {
-            "wins": 6,
+            "wins": 7,
             "losses": 3,
             "pushes": 0,
-            "n": 9,
-            "win_pct": 66.7,
-            "units": 270.0,
-            "kelly": 96.05,
-            "avg_kelly_pct": 1.28
+            "n": 10,
+            "win_pct": 70.0,
+            "units": 370.0,
+            "kelly": 179.05,
+            "avg_kelly_pct": 1.24
           },
           "2.0\u20133.0": {
             "wins": 4,
@@ -3246,13 +3246,13 @@
           },
           "5.0+": {
             "wins": 2,
-            "losses": 1,
+            "losses": 3,
             "pushes": 0,
-            "n": 3,
-            "win_pct": 66.7,
-            "units": 90.0,
-            "kelly": 920.33,
-            "avg_kelly_pct": 10.71
+            "n": 5,
+            "win_pct": 40.0,
+            "units": -130.0,
+            "kelly": -2315.67,
+            "avg_kelly_pct": 12.9
           }
         }
       }
@@ -3265,14 +3265,14 @@
       "mp_involved": false,
       "min_year": null,
       "lifetime": {
-        "wins": 607,
-        "losses": 548,
+        "wins": 616,
+        "losses": 554,
         "pushes": 19,
-        "n": 1174,
+        "n": 1189,
         "win_pct": 52.6,
-        "units": 420.0,
-        "kelly": 59017.54,
-        "avg_kelly_pct": 5.62
+        "units": 660.0,
+        "kelly": 60735.46,
+        "avg_kelly_pct": 5.64
       },
       "by_year": {
         "2020": {
@@ -3336,14 +3336,14 @@
           "avg_kelly_pct": 6.25
         },
         "2026": {
-          "wins": 78,
-          "losses": 49,
+          "wins": 87,
+          "losses": 55,
           "pushes": 2,
-          "n": 129,
-          "win_pct": 61.4,
-          "units": 2410.0,
-          "kelly": 26525.93,
-          "avg_kelly_pct": 5.42
+          "n": 144,
+          "win_pct": 61.3,
+          "units": 2650.0,
+          "kelly": 28243.85,
+          "avg_kelly_pct": 5.57
         }
       }
     },
@@ -3353,13 +3353,13 @@
       "mp_involved": false,
       "min_year": null,
       "lifetime": {
-        "wins": 477,
-        "losses": 567,
-        "pushes": 2,
-        "n": 1046,
-        "win_pct": 45.7,
-        "units": 4353.36,
-        "kelly": 115012.07,
+        "wins": 485,
+        "losses": 570,
+        "pushes": 3,
+        "n": 1058,
+        "win_pct": 46.0,
+        "units": 5454.96,
+        "kelly": 122196.5,
         "avg_kelly_pct": 5.66
       },
       "by_year": {
@@ -3424,14 +3424,14 @@
           "avg_kelly_pct": 5.47
         },
         "2026": {
-          "wins": 62,
-          "losses": 48,
-          "pushes": 0,
-          "n": 110,
-          "win_pct": 56.4,
-          "units": 2506.18,
-          "kelly": 14722.51,
-          "avg_kelly_pct": 5.68
+          "wins": 70,
+          "losses": 51,
+          "pushes": 1,
+          "n": 122,
+          "win_pct": 57.9,
+          "units": 3607.78,
+          "kelly": 21906.93,
+          "avg_kelly_pct": 5.66
         }
       }
     },
@@ -3441,25 +3441,25 @@
       "mp_involved": true,
       "min_year": 2026,
       "lifetime": {
-        "wins": 70,
-        "losses": 51,
+        "wins": 79,
+        "losses": 56,
         "pushes": 3,
-        "n": 124,
-        "win_pct": 57.9,
-        "units": 1390.0,
-        "kelly": 21362.0,
-        "avg_kelly_pct": 5.21
+        "n": 138,
+        "win_pct": 58.5,
+        "units": 1740.0,
+        "kelly": 23079.93,
+        "avg_kelly_pct": 5.43
       },
       "by_year": {
         "2026": {
-          "wins": 70,
-          "losses": 51,
+          "wins": 79,
+          "losses": 56,
           "pushes": 3,
-          "n": 124,
-          "win_pct": 57.9,
-          "units": 1390.0,
-          "kelly": 21362.0,
-          "avg_kelly_pct": 5.21
+          "n": 138,
+          "win_pct": 58.5,
+          "units": 1740.0,
+          "kelly": 23079.93,
+          "avg_kelly_pct": 5.43
         }
       }
     },
@@ -3469,25 +3469,25 @@
       "mp_involved": true,
       "min_year": 2026,
       "lifetime": {
-        "wins": 55,
-        "losses": 45,
-        "pushes": 0,
-        "n": 100,
-        "win_pct": 55.0,
-        "units": 3041.04,
-        "kelly": 16839.07,
-        "avg_kelly_pct": 5.56
+        "wins": 63,
+        "losses": 49,
+        "pushes": 1,
+        "n": 113,
+        "win_pct": 56.2,
+        "units": 4042.64,
+        "kelly": 23315.74,
+        "avg_kelly_pct": 5.57
       },
       "by_year": {
         "2026": {
-          "wins": 55,
-          "losses": 45,
-          "pushes": 0,
-          "n": 100,
-          "win_pct": 55.0,
-          "units": 3041.04,
-          "kelly": 16839.07,
-          "avg_kelly_pct": 5.56
+          "wins": 63,
+          "losses": 49,
+          "pushes": 1,
+          "n": 113,
+          "win_pct": 56.2,
+          "units": 4042.64,
+          "kelly": 23315.74,
+          "avg_kelly_pct": 5.57
         }
       }
     },
@@ -3497,25 +3497,25 @@
       "mp_involved": true,
       "min_year": 2026,
       "lifetime": {
-        "wins": 71,
-        "losses": 67,
+        "wins": 81,
+        "losses": 72,
         "pushes": 2,
-        "n": 140,
-        "win_pct": 51.4,
-        "units": -270.0,
-        "kelly": 17368.38,
-        "avg_kelly_pct": 3.81
+        "n": 155,
+        "win_pct": 52.9,
+        "units": 180.0,
+        "kelly": 19086.3,
+        "avg_kelly_pct": 4.11
       },
       "by_year": {
         "2026": {
-          "wins": 71,
-          "losses": 67,
+          "wins": 81,
+          "losses": 72,
           "pushes": 2,
-          "n": 140,
-          "win_pct": 51.4,
-          "units": -270.0,
-          "kelly": 17368.38,
-          "avg_kelly_pct": 3.81
+          "n": 155,
+          "win_pct": 52.9,
+          "units": 180.0,
+          "kelly": 19086.3,
+          "avg_kelly_pct": 4.11
         }
       }
     },
@@ -3525,25 +3525,25 @@
       "mp_involved": true,
       "min_year": 2026,
       "lifetime": {
-        "wins": 59,
-        "losses": 53,
-        "pushes": 0,
-        "n": 112,
-        "win_pct": 52.7,
-        "units": 2893.35,
-        "kelly": 18468.55,
-        "avg_kelly_pct": 4.32
+        "wins": 68,
+        "losses": 57,
+        "pushes": 1,
+        "n": 126,
+        "win_pct": 54.4,
+        "units": 4155.92,
+        "kelly": 25652.98,
+        "avg_kelly_pct": 4.37
       },
       "by_year": {
         "2026": {
-          "wins": 59,
-          "losses": 53,
-          "pushes": 0,
-          "n": 112,
-          "win_pct": 52.7,
-          "units": 2893.35,
-          "kelly": 18468.55,
-          "avg_kelly_pct": 4.32
+          "wins": 68,
+          "losses": 57,
+          "pushes": 1,
+          "n": 126,
+          "win_pct": 54.4,
+          "units": 4155.92,
+          "kelly": 25652.98,
+          "avg_kelly_pct": 4.37
         }
       }
     },
@@ -3553,25 +3553,25 @@
       "mp_involved": true,
       "min_year": 2026,
       "lifetime": {
-        "wins": 54,
-        "losses": 39,
+        "wins": 63,
+        "losses": 44,
         "pushes": 2,
-        "n": 95,
-        "win_pct": 58.1,
-        "units": 1110.0,
-        "kelly": 17368.38,
-        "avg_kelly_pct": 5.62
+        "n": 109,
+        "win_pct": 58.9,
+        "units": 1460.0,
+        "kelly": 19086.3,
+        "avg_kelly_pct": 5.84
       },
       "by_year": {
         "2026": {
-          "wins": 54,
-          "losses": 39,
+          "wins": 63,
+          "losses": 44,
           "pushes": 2,
-          "n": 95,
-          "win_pct": 58.1,
-          "units": 1110.0,
-          "kelly": 17368.38,
-          "avg_kelly_pct": 5.62
+          "n": 109,
+          "win_pct": 58.9,
+          "units": 1460.0,
+          "kelly": 19086.3,
+          "avg_kelly_pct": 5.84
         }
       }
     },
@@ -3581,25 +3581,25 @@
       "mp_involved": true,
       "min_year": 2026,
       "lifetime": {
-        "wins": 44,
-        "losses": 33,
-        "pushes": 0,
-        "n": 77,
-        "win_pct": 57.1,
-        "units": 2942.33,
-        "kelly": 18535.6,
-        "avg_kelly_pct": 6.27
+        "wins": 52,
+        "losses": 36,
+        "pushes": 1,
+        "n": 89,
+        "win_pct": 59.1,
+        "units": 4043.93,
+        "kelly": 25720.03,
+        "avg_kelly_pct": 6.17
       },
       "by_year": {
         "2026": {
-          "wins": 44,
-          "losses": 33,
-          "pushes": 0,
-          "n": 77,
-          "win_pct": 57.1,
-          "units": 2942.33,
-          "kelly": 18535.6,
-          "avg_kelly_pct": 6.27
+          "wins": 52,
+          "losses": 36,
+          "pushes": 1,
+          "n": 89,
+          "win_pct": 59.1,
+          "units": 4043.93,
+          "kelly": 25720.03,
+          "avg_kelly_pct": 6.17
         }
       }
     }
