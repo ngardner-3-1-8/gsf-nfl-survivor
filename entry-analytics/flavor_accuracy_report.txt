@@ -21,14 +21,14 @@ calib_slope: 1.0 = well-calibrated; < 1 = projections too extreme.
 ## CIRCA
 ##########################################################################
   most accurate by MAE:            Top Down > Predicted > Archetype
-  best ranking by weekly Spearman: Top Down > Archetype > Predicted
+  best ranking by weekly Spearman: Top Down > Predicted > Archetype
 
-  Top Down   MAE=0.0207  RMSE=0.0568  bias=+0.0068  Spearman(wk)=0.781  R²=0.610  calib=0.776
-             Top1=0.538  Top3=0.758  win%(MAE)=0.434  win%(Spear)=0.349  n=3472 over 106 wks
-  Predicted  MAE=0.0223  RMSE=0.0589  bias=+0.0068  Spearman(wk)=0.770  R²=0.580  calib=0.765
-             Top1=0.566  Top3=0.748  win%(MAE)=0.330  win%(Spear)=0.443  n=3472 over 106 wks
-  Archetype  MAE=0.0242  RMSE=0.0613  bias=+0.0094  Spearman(wk)=0.771  R²=0.564  calib=0.689
-             Top1=0.554  Top3=0.749  win%(MAE)=0.236  win%(Spear)=0.207  n=2288 over 65 wks
+  Top Down   MAE=0.0206  RMSE=0.0566  bias=+0.0068  Spearman(wk)=0.780  R²=0.613  calib=0.780
+             Top1=0.542  Top3=0.757  win%(MAE)=0.430  win%(Spear)=0.346  n=3504 over 107 wks
+  Predicted  MAE=0.0222  RMSE=0.0587  bias=+0.0068  Spearman(wk)=0.769  R²=0.584  calib=0.769
+             Top1=0.570  Top3=0.748  win%(MAE)=0.336  win%(Spear)=0.449  n=3504 over 107 wks
+  Archetype  MAE=0.0241  RMSE=0.0612  bias=+0.0093  Spearman(wk)=0.769  R²=0.566  calib=0.694
+             Top1=0.561  Top3=0.748  win%(MAE)=0.234  win%(Spear)=0.206  n=2320 over 66 wks
 
   → Top Down is most accurate on both error and ranking.
 
