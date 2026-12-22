@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-16T05:21:34+00:00",
+  "generated_at": "2026-12-22T17:52:47+00:00",
   "seasons_used": [
     2020,
     2021,
@@ -14,8 +14,8 @@
   "min_week_n": 25,
   "by_bet_type": {
     "GSF Spread": {
-      "baseline_win_pct": 51.0,
-      "n": 1631,
+      "baseline_win_pct": 51.1,
+      "n": 1647,
       "weeks": [
         {
           "week": 1,
@@ -109,8 +109,8 @@
         },
         {
           "week": 16,
-          "win_pct": 52.6,
-          "n": 95,
+          "win_pct": 54.1,
+          "n": 111,
           "class": "average"
         },
         {
@@ -131,8 +131,8 @@
           "start": 1,
           "end": 18,
           "class": "average",
-          "win_pct": 51.0,
-          "n": 1631,
+          "win_pct": 51.1,
+          "n": 1647,
           "label": "Weeks 1\u201318"
         }
       ],
@@ -140,23 +140,23 @@
         "start": 1,
         "end": 18,
         "class": "average",
-        "win_pct": 51.0,
-        "n": 1631,
+        "win_pct": 51.1,
+        "n": 1647,
         "label": "Weeks 1\u201318"
       },
       "worst_range": {
         "start": 1,
         "end": 18,
         "class": "average",
-        "win_pct": 51.0,
-        "n": 1631,
+        "win_pct": 51.1,
+        "n": 1647,
         "label": "Weeks 1\u201318"
       },
       "category": "Spread"
     },
     "MP Spread": {
-      "baseline_win_pct": 47.6,
-      "n": 1631,
+      "baseline_win_pct": 47.8,
+      "n": 1647,
       "weeks": [
         {
           "week": 1,
@@ -250,8 +250,8 @@
         },
         {
           "week": 16,
-          "win_pct": 34.7,
-          "n": 95,
+          "win_pct": 39.6,
+          "n": 111,
           "class": "weak"
         },
         {
@@ -304,8 +304,8 @@
           "start": 13,
           "end": 18,
           "class": "weak",
-          "win_pct": 35.1,
-          "n": 473,
+          "win_pct": 36.2,
+          "n": 489,
           "label": "Weeks 13\u201318"
         }
       ],
@@ -321,15 +321,15 @@
         "start": 13,
         "end": 18,
         "class": "weak",
-        "win_pct": 35.1,
-        "n": 473,
+        "win_pct": 36.2,
+        "n": 489,
         "label": "Weeks 13\u201318"
       },
       "category": "Spread"
     },
     "Sim Spread": {
       "baseline_win_pct": 56.0,
-      "n": 1631,
+      "n": 1647,
       "weeks": [
         {
           "week": 1,
@@ -423,8 +423,8 @@
         },
         {
           "week": 16,
-          "win_pct": 50.5,
-          "n": 95,
+          "win_pct": 51.4,
+          "n": 111,
           "class": "weak"
         },
         {
@@ -469,8 +469,8 @@
           "start": 14,
           "end": 18,
           "class": "weak",
-          "win_pct": 48.1,
-          "n": 403,
+          "win_pct": 48.4,
+          "n": 419,
           "label": "Weeks 14\u201318"
         }
       ],
@@ -486,15 +486,15 @@
         "start": 14,
         "end": 18,
         "class": "weak",
-        "win_pct": 48.1,
-        "n": 403,
+        "win_pct": 48.4,
+        "n": 419,
         "label": "Weeks 14\u201318"
       },
       "category": "Spread"
     },
     "Sim Spread (Kelly)": {
       "baseline_win_pct": 56.0,
-      "n": 1631,
+      "n": 1647,
       "weeks": [
         {
           "week": 1,
@@ -588,8 +588,8 @@
         },
         {
           "week": 16,
-          "win_pct": 50.5,
-          "n": 95,
+          "win_pct": 51.4,
+          "n": 111,
           "class": "weak"
         },
         {
@@ -634,8 +634,8 @@
           "start": 14,
           "end": 18,
           "class": "weak",
-          "win_pct": 48.1,
-          "n": 403,
+          "win_pct": 48.4,
+          "n": 419,
           "label": "Weeks 14\u201318"
         }
       ],
@@ -651,15 +651,15 @@
         "start": 14,
         "end": 18,
         "class": "weak",
-        "win_pct": 48.1,
-        "n": 403,
+        "win_pct": 48.4,
+        "n": 419,
         "label": "Weeks 14\u201318"
       },
       "category": "Spread"
     },
     "Consensus Spread": {
-      "baseline_win_pct": 51.6,
-      "n": 1631,
+      "baseline_win_pct": 51.7,
+      "n": 1647,
       "weeks": [
         {
           "week": 1,
@@ -737,7 +737,7 @@
           "week": 13,
           "win_pct": 57.1,
           "n": 70,
-          "class": "average"
+          "class": "weak"
         },
         {
           "week": 14,
@@ -753,8 +753,8 @@
         },
         {
           "week": 16,
-          "win_pct": 38.9,
-          "n": 95,
+          "win_pct": 42.3,
+          "n": 111,
           "class": "weak"
         },
         {
@@ -781,19 +781,19 @@
         },
         {
           "start": 3,
-          "end": 13,
+          "end": 12,
           "class": "average",
-          "win_pct": 54.7,
-          "n": 1008,
-          "label": "Weeks 3\u201313"
+          "win_pct": 54.5,
+          "n": 938,
+          "label": "Weeks 3\u201312"
         },
         {
-          "start": 14,
+          "start": 13,
           "end": 18,
           "class": "weak",
-          "win_pct": 39.7,
-          "n": 403,
-          "label": "Weeks 14\u201318"
+          "win_pct": 42.9,
+          "n": 489,
+          "label": "Weeks 13\u201318"
         }
       ],
       "best_range": {
@@ -805,18 +805,18 @@
         "label": "Weeks 1\u20132"
       },
       "worst_range": {
-        "start": 14,
+        "start": 13,
         "end": 18,
         "class": "weak",
-        "win_pct": 39.7,
-        "n": 403,
-        "label": "Weeks 14\u201318"
+        "win_pct": 42.9,
+        "n": 489,
+        "label": "Weeks 13\u201318"
       },
       "category": "Spread"
     },
     "GSF Moneyline": {
-      "baseline_win_pct": 45.4,
-      "n": 1457,
+      "baseline_win_pct": 45.6,
+      "n": 1471,
       "weeks": [
         {
           "week": 1,
@@ -910,8 +910,8 @@
         },
         {
           "week": 16,
-          "win_pct": 43.9,
-          "n": 82,
+          "win_pct": 47.9,
+          "n": 96,
           "class": "average"
         },
         {
@@ -932,8 +932,8 @@
           "start": 1,
           "end": 18,
           "class": "average",
-          "win_pct": 45.4,
-          "n": 1457,
+          "win_pct": 45.6,
+          "n": 1471,
           "label": "Weeks 1\u201318"
         }
       ],
@@ -941,23 +941,23 @@
         "start": 1,
         "end": 18,
         "class": "average",
-        "win_pct": 45.4,
-        "n": 1457,
+        "win_pct": 45.6,
+        "n": 1471,
         "label": "Weeks 1\u201318"
       },
       "worst_range": {
         "start": 1,
         "end": 18,
         "class": "average",
-        "win_pct": 45.4,
-        "n": 1457,
+        "win_pct": 45.6,
+        "n": 1471,
         "label": "Weeks 1\u201318"
       },
       "category": "Moneyline"
     },
     "MP Moneyline": {
-      "baseline_win_pct": 37.8,
-      "n": 1492,
+      "baseline_win_pct": 38.0,
+      "n": 1506,
       "weeks": [
         {
           "week": 1,
@@ -1051,62 +1051,54 @@
         },
         {
           "week": 16,
-          "win_pct": 33.7,
-          "n": 92,
+          "win_pct": 37.7,
+          "n": 106,
           "class": "average"
         },
         {
           "week": 17,
           "win_pct": 31.6,
           "n": 57,
-          "class": "weak"
+          "class": "average"
         },
         {
           "week": 18,
           "win_pct": 27.1,
           "n": 48,
-          "class": "weak"
+          "class": "average"
         }
       ],
       "ranges": [
         {
           "start": 1,
-          "end": 16,
-          "class": "average",
-          "win_pct": 38.4,
-          "n": 1387,
-          "label": "Weeks 1\u201316"
-        },
-        {
-          "start": 17,
           "end": 18,
-          "class": "weak",
-          "win_pct": 29.5,
-          "n": 105,
-          "label": "Weeks 17\u201318"
+          "class": "average",
+          "win_pct": 38.0,
+          "n": 1506,
+          "label": "Weeks 1\u201318"
         }
       ],
       "best_range": {
         "start": 1,
-        "end": 16,
+        "end": 18,
         "class": "average",
-        "win_pct": 38.4,
-        "n": 1387,
-        "label": "Weeks 1\u201316"
+        "win_pct": 38.0,
+        "n": 1506,
+        "label": "Weeks 1\u201318"
       },
       "worst_range": {
-        "start": 17,
+        "start": 1,
         "end": 18,
-        "class": "weak",
-        "win_pct": 29.5,
-        "n": 105,
-        "label": "Weeks 17\u201318"
+        "class": "average",
+        "win_pct": 38.0,
+        "n": 1506,
+        "label": "Weeks 1\u201318"
       },
       "category": "Moneyline"
     },
     "Sim Moneyline": {
-      "baseline_win_pct": 49.8,
-      "n": 1483,
+      "baseline_win_pct": 50.0,
+      "n": 1496,
       "weeks": [
         {
           "week": 1,
@@ -1200,62 +1192,54 @@
         },
         {
           "week": 16,
-          "win_pct": 45.6,
-          "n": 90,
-          "class": "weak"
+          "win_pct": 48.5,
+          "n": 103,
+          "class": "average"
         },
         {
           "week": 17,
           "win_pct": 42.6,
           "n": 61,
-          "class": "weak"
+          "class": "average"
         },
         {
           "week": 18,
           "win_pct": 42.6,
           "n": 47,
-          "class": "weak"
+          "class": "average"
         }
       ],
       "ranges": [
         {
           "start": 1,
-          "end": 15,
-          "class": "average",
-          "win_pct": 50.7,
-          "n": 1285,
-          "label": "Weeks 1\u201315"
-        },
-        {
-          "start": 16,
           "end": 18,
-          "class": "weak",
-          "win_pct": 43.9,
-          "n": 198,
-          "label": "Weeks 16\u201318"
+          "class": "average",
+          "win_pct": 50.0,
+          "n": 1496,
+          "label": "Weeks 1\u201318"
         }
       ],
       "best_range": {
         "start": 1,
-        "end": 15,
+        "end": 18,
         "class": "average",
-        "win_pct": 50.7,
-        "n": 1285,
-        "label": "Weeks 1\u201315"
+        "win_pct": 50.0,
+        "n": 1496,
+        "label": "Weeks 1\u201318"
       },
       "worst_range": {
-        "start": 16,
+        "start": 1,
         "end": 18,
-        "class": "weak",
-        "win_pct": 43.9,
-        "n": 198,
-        "label": "Weeks 16\u201318"
+        "class": "average",
+        "win_pct": 50.0,
+        "n": 1496,
+        "label": "Weeks 1\u201318"
       },
       "category": "Moneyline"
     },
     "Sim Moneyline (Kelly)": {
-      "baseline_win_pct": 49.8,
-      "n": 1483,
+      "baseline_win_pct": 50.0,
+      "n": 1496,
       "weeks": [
         {
           "week": 1,
@@ -1349,62 +1333,54 @@
         },
         {
           "week": 16,
-          "win_pct": 45.6,
-          "n": 90,
-          "class": "weak"
+          "win_pct": 48.5,
+          "n": 103,
+          "class": "average"
         },
         {
           "week": 17,
           "win_pct": 42.6,
           "n": 61,
-          "class": "weak"
+          "class": "average"
         },
         {
           "week": 18,
           "win_pct": 42.6,
           "n": 47,
-          "class": "weak"
+          "class": "average"
         }
       ],
       "ranges": [
         {
           "start": 1,
-          "end": 15,
-          "class": "average",
-          "win_pct": 50.7,
-          "n": 1285,
-          "label": "Weeks 1\u201315"
-        },
-        {
-          "start": 16,
           "end": 18,
-          "class": "weak",
-          "win_pct": 43.9,
-          "n": 198,
-          "label": "Weeks 16\u201318"
+          "class": "average",
+          "win_pct": 50.0,
+          "n": 1496,
+          "label": "Weeks 1\u201318"
         }
       ],
       "best_range": {
         "start": 1,
-        "end": 15,
+        "end": 18,
         "class": "average",
-        "win_pct": 50.7,
-        "n": 1285,
-        "label": "Weeks 1\u201315"
+        "win_pct": 50.0,
+        "n": 1496,
+        "label": "Weeks 1\u201318"
       },
       "worst_range": {
-        "start": 16,
+        "start": 1,
         "end": 18,
-        "class": "weak",
-        "win_pct": 43.9,
-        "n": 198,
-        "label": "Weeks 16\u201318"
+        "class": "average",
+        "win_pct": 50.0,
+        "n": 1496,
+        "label": "Weeks 1\u201318"
       },
       "category": "Moneyline"
     },
     "Consensus Moneyline": {
-      "baseline_win_pct": 40.3,
-      "n": 1396,
+      "baseline_win_pct": 40.6,
+      "n": 1409,
       "weeks": [
         {
           "week": 1,
@@ -1498,8 +1474,8 @@
         },
         {
           "week": 16,
-          "win_pct": 33.7,
-          "n": 86,
+          "win_pct": 38.4,
+          "n": 99,
           "class": "average"
         },
         {
@@ -1528,8 +1504,8 @@
           "start": 3,
           "end": 18,
           "class": "average",
-          "win_pct": 38.8,
-          "n": 1208,
+          "win_pct": 39.1,
+          "n": 1221,
           "label": "Weeks 3\u201318"
         }
       ],
@@ -1545,15 +1521,15 @@
         "start": 3,
         "end": 18,
         "class": "average",
-        "win_pct": 38.8,
-        "n": 1208,
+        "win_pct": 39.1,
+        "n": 1221,
         "label": "Weeks 3\u201318"
       },
       "category": "Moneyline"
     },
     "Sim Total": {
       "baseline_win_pct": 53.6,
-      "n": 1624,
+      "n": 1640,
       "weeks": [
         {
           "week": 1,
@@ -1648,7 +1624,7 @@
         {
           "week": 16,
           "win_pct": 56.2,
-          "n": 96,
+          "n": 112,
           "class": "strong"
         },
         {
@@ -1677,8 +1653,8 @@
           "start": 14,
           "end": 16,
           "class": "strong",
-          "win_pct": 59.6,
-          "n": 287,
+          "win_pct": 59.4,
+          "n": 303,
           "label": "Weeks 14\u201316"
         },
         {
@@ -1694,8 +1670,8 @@
         "start": 14,
         "end": 16,
         "class": "strong",
-        "win_pct": 59.6,
-        "n": 287,
+        "win_pct": 59.4,
+        "n": 303,
         "label": "Weeks 14\u201316"
       },
       "worst_range": {
@@ -1710,7 +1686,7 @@
     },
     "Sim Total (Kelly)": {
       "baseline_win_pct": 53.6,
-      "n": 1624,
+      "n": 1640,
       "weeks": [
         {
           "week": 1,
@@ -1805,7 +1781,7 @@
         {
           "week": 16,
           "win_pct": 56.2,
-          "n": 96,
+          "n": 112,
           "class": "strong"
         },
         {
@@ -1834,8 +1810,8 @@
           "start": 14,
           "end": 16,
           "class": "strong",
-          "win_pct": 59.6,
-          "n": 287,
+          "win_pct": 59.4,
+          "n": 303,
           "label": "Weeks 14\u201316"
         },
         {
@@ -1851,8 +1827,8 @@
         "start": 14,
         "end": 16,
         "class": "strong",
-        "win_pct": 59.6,
-        "n": 287,
+        "win_pct": 59.4,
+        "n": 303,
         "label": "Weeks 14\u201316"
       },
       "worst_range": {
