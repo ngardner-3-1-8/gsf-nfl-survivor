@@ -1,174 +1,177 @@
 """
-injury_impact.py — turn the injury report into per-unit rating adjustments.
+injury_impact.py — turn the injury report + roster changes into per-unit rating
+adjustments for daily_2.
 
-Combines the 2025 on/off impact (build_player_impact.py) with each player's 2026
-snap share and the current injury report to produce, per (week, team), the
-expected EPA/play drop for that team's OFFENSE and DEFENSE when the listed
-players are missing.
+Combines the prior season's on/off impact (build_player_impact.py) with each
+player's current snap share and the current injury report to produce, per
+(week, team), the expected EPA/play drop for that team's OFFENSE and DEFENSE.
 
-  per-player EPA drop = shrunk_impact (2025) × snap_share (2026) × status_weight
-  unit EPA drop       = sum of per-player drops in that phase
+  per-player EPA drop = impact (prior season) × snap_share × status_weight × trade_factor
+  unit EPA drop       = Σ non-QB drops (capped) + Σ QB drops (uncapped)
 
-daily_2 uses these two ways:
-  • GSF rating:  points = unit_epa_drop × projected plays in that phase
-  • Monte Carlo: subtract unit_epa_drop from that unit per play, and widen its
-    variance a touch for the extra backup unpredictability.
+Seasons are dynamic: impact comes from `current_season - 1` (the latest season
+with per-play participation), everything else from the current season — so next
+year it rolls to 2026 impact automatically.
 
-Status weights: Out / IR / reserve = 1.0, Doubtful = 0.75, Questionable = 0.25.
-QBs are skipped (daily_2's starting_qb mechanism handles them). Players with no
-2025 impact data (e.g. 2026 rookies) contribute 0 — matching the "replacement
-backup impact is minimal" assumption.
+Roster changes:
+  • Traded player — impact follows the player to his new team (injury/IR data
+    carries the current team); because the fit is uncertain, it's leaned toward
+    the positional prior via TRADE_FACTOR.
+  • Departed player (cut / retired, e.g. Rodgers) — never appears in a team's
+    injury/IR list, so it's never re-subtracted (the team's rating + the
+    replacement already reflect the loss); it's logged in the weekly diffs.
 
-v1 note: on/off impacts use a garbage-time + opponent filter (not a full
-down/distance regression yet), so rotational-player values are approximate.
+Status weights: Out/IR/reserve = 1.0, Doubtful = 0.75, Questionable = 0.25.
+QBs are included (include_qb=True) and use the quality-aware over-replacement
+value; set include_qb=False if daily_2's starting_qb mechanism owns QBs instead.
 """
 import os
 
 import numpy as np
 import pandas as pd
 
-IMPACT_PATH = os.path.join("nfl-power-ratings", "game_detail_cache",
-                           "player_impact_2025.csv")
+CACHE_DIR = os.path.join("nfl-power-ratings", "game_detail_cache")
 
-STATUS_WEIGHT = {
-    "Out": 1.0, "IR": 1.0, "Reserve": 1.0, "Doubtful": 0.75, "Questionable": 0.25,
-}
-RESERVE_STATUSES = ("RES", "EXE", "E01")   # weekly-roster codes that mean "out"
-# Variance widening: a unit missing this much EPA/play gets its sim sigma bumped.
-VAR_PER_EPA = 1.5   # sigma multiplier grows by this × epa_drop (capped)
+STATUS_WEIGHT = {"Out": 1.0, "IR": 1.0, "Reserve": 1.0, "Doubtful": 0.75, "Questionable": 0.25}
+RESERVE_STATUSES = ("RES", "EXE", "E01")
+VAR_PER_EPA = 1.5
 VAR_CAP = 1.25
-# v1 guardrail: cap a unit's total EPA/play drop so linear stacking of many
-# listed players can't produce an absurd adjustment. True diminishing-returns
-# (vacated-snap accounting) is a Phase-B refinement. ~0.09 EPA/play ≈ 5.7 pts/63.
-UNIT_CAP = 0.09
+UNIT_CAP = 0.09          # cap on the NON-QB stacked drop per unit (QB added on top)
+TRADE_FACTOR = 0.6       # lean a traded player's impact toward the prior
 
 
-def load_player_impact(path=IMPACT_PATH):
+def current_year():
+    try:
+        from season_dates import resolve_week_context
+        return int(resolve_week_context().target_year)
+    except Exception:
+        from datetime import datetime
+        n = datetime.now()
+        return n.year if n.month >= 6 else n.year - 1
+
+
+def load_player_impact(impact_season):
+    path = os.path.join(CACHE_DIR, f"player_impact_{impact_season}.csv")
     if not os.path.exists(path):
+        print(f"  [injury] missing {path} — run build_player_impact.py --season {impact_season}")
         return {}
     df = pd.read_csv(path)
-    return {str(r["gsis_id"]): {"phase": r["phase"],
-                                "impact": float(r["shrunk_impact"]),
-                                "position": r.get("position")}
+    return {str(r["gsis_id"]): {"phase": r["phase"], "impact": float(r["shrunk_impact"]),
+                                "position": r.get("position"), "team": r.get("team")}
             for _, r in df.iterrows()}
 
 
 def build_snap_share(year):
-    """gsis_id -> {'offense': share, 'defense': share, 'special': share}, the
-    player's normal snap share (median over games where they actually played a
-    meaningful share, so early-exit/injury games don't deflate it)."""
     import nflreadpy as nfl
-    import polars as pl
     sc = nfl.load_snap_counts(seasons=[year]).to_pandas()
     players = nfl.load_players().to_pandas()
-    # pfr_id -> gsis_id (snap counts key on pfr id); fall back to name.
     pfr_col = next((c for c in ("pfr_id", "pfr_player_id", "gsis_pfr_id") if c in players.columns), None)
     name_col = "display_name" if "display_name" in players.columns else "full_name"
     pfr_to_gsis = (players.dropna(subset=[pfr_col]).set_index(pfr_col)["gsis_id"].to_dict()
                    if pfr_col else {})
     name_to_gsis = players.dropna(subset=[name_col]).set_index(name_col)["gsis_id"].to_dict()
-
-    def to_gsis(row):
-        g = pfr_to_gsis.get(row.get("pfr_player_id"))
-        return g or name_to_gsis.get(row.get("player"))
-
-    sc["gsis_id"] = sc.apply(to_gsis, axis=1)
+    sc["gsis_id"] = sc.apply(
+        lambda r: pfr_to_gsis.get(r.get("pfr_player_id")) or name_to_gsis.get(r.get("player")), axis=1)
     sc = sc.dropna(subset=["gsis_id"])
     out = {}
     for gid, grp in sc.groupby("gsis_id"):
         rec = {}
-        for phase, col in (("offense", "offense_pct"), ("defense", "defense_pct"),
-                           ("special", "st_pct")):
+        for phase, col in (("offense", "offense_pct"), ("defense", "defense_pct"), ("special", "st_pct")):
             if col in grp.columns:
-                # 75th percentile of meaningful-participation games = the player's
-                # normal healthy share, robust to early-exit and ramp-up games
-                # (median under-counts a player returning from injury).
                 vals = grp[col][grp[col] > 0.25]
                 rec[phase] = float(vals.quantile(0.75)) if len(vals) else 0.0
         out[str(gid)] = rec
     return out
 
 
-def _reserve_index(year):
-    """{(week, team): set(gsis_id)} of players on reserve/IR that week."""
+def _rosters(year):
+    """(current_team_by_gsis, reserve_index). current_team = latest week a player
+    appears on any roster; reserve_index = {(week,team): set(gsis_id)} on IR/reserve."""
     import nflreadpy as nfl
     import polars as pl
     try:
         rw = nfl.load_rosters_weekly(seasons=[year])
     except Exception:
-        return {}
-    res = rw.filter(pl.col("status").is_in(list(RESERVE_STATUSES)))
-    idx = {}
-    for r in res.select(["week", "team", "gsis_id"]).to_dicts():
-        if r.get("gsis_id"):
-            idx.setdefault((int(r["week"]), r["team"]), set()).add(r["gsis_id"])
-    return idx
+        return {}, {}
+    df = rw.select([c for c in ["week", "team", "gsis_id", "status"] if c in rw.columns]).to_pandas()
+    df = df.dropna(subset=["gsis_id"])
+    current_team = (df.sort_values("week").groupby("gsis_id")["team"].last().to_dict())
+    reserve = {}
+    for _, r in df[df["status"].isin(RESERVE_STATUSES)].iterrows():
+        reserve.setdefault((int(r["week"]), r["team"]), set()).add(str(r["gsis_id"]))
+    return {str(k): v for k, v in current_team.items()}, reserve
 
 
-def build_injury_index(year):
-    """{(week, team_abbr): {'offense': epa_drop, 'defense': epa_drop,
-    'off_var': mult, 'def_var': mult, 'detail': [...]}}.
-
-    Combines the weekly injury report (Out/Doubtful/Questionable) with reserve/IR
-    lists. A player's phase comes from their 2025 impact record."""
+def _entries(year, reserve):
+    """(week, team) -> {gsis_id: status} from reserve/IR + the weekly report."""
     import nflreadpy as nfl
-    impact = load_player_impact()
-    if not impact:
-        print("  [injury] no player_impact file — run build_player_impact.py first.")
-        return {}
-    snap = build_snap_share(year)
-    reserve = _reserve_index(year)
-
-    # Start from reserve/IR (weight 1.0), then layer the weekly report.
-    entries = {}   # (week, team) -> {gsis_id: status}
+    import polars as pl
+    entries = {}
     for (wk, team), gids in reserve.items():
         for g in gids:
             entries.setdefault((wk, team), {})[g] = "IR"
     try:
-        inj = nfl.load_injuries(seasons=[year])
-        for r in inj.filter(
-                __import__("polars").col("report_status").is_in(["Out", "Doubtful", "Questionable"])
-            ).select(["week", "team", "gsis_id", "report_status"]).to_dicts():
+        inj = nfl.load_injuries(seasons=[year]).filter(
+            pl.col("report_status").is_in(["Out", "Doubtful", "Questionable"]))
+        for r in inj.select(["week", "team", "gsis_id", "report_status"]).to_dicts():
             g = r.get("gsis_id")
             if not g:
                 continue
             key = (int(r["week"]), r["team"])
-            # Don't downgrade an IR entry to a weekly status.
             if entries.get(key, {}).get(g) != "IR":
                 entries.setdefault(key, {})[g] = r["report_status"]
     except Exception as e:
         print(f"  [injury] load_injuries failed: {e}")
+    return entries
+
+
+def build_injury_index(year=None, include_qb=True):
+    year = year or current_year()
+    impact = load_player_impact(year - 1)
+    if not impact:
+        return {}
+    snap = build_snap_share(year)
+    current_team, reserve = _rosters(year)
+    entries = _entries(year, reserve)
 
     index = {}
     for (wk, team), players in entries.items():
-        off_drop = def_drop = 0.0
+        off_qb = off_nonqb = def_drop = 0.0
         detail = []
         for gid, status in players.items():
             imp = impact.get(str(gid))
             if imp is None:
-                continue   # no 2025 data (rookie/limited) -> ~0
+                continue
+            is_qb = imp["position"] == "QB"
+            if is_qb and not include_qb:
+                continue
             phase = imp["phase"]
             if phase == "special":
-                continue   # ST handled minimally; skip for core
-            share = snap.get(str(gid), {}).get(phase)
-            if share is None or share <= 0:
-                continue   # not a 2026 contributor
+                continue
+            share = 1.0 if is_qb else snap.get(str(gid), {}).get(phase, 0.0)
+            if share <= 0:
+                continue
             w = STATUS_WEIGHT.get(status, 0.0)
-            drop = imp["impact"] * share * w
+            # Traded: player's current team differs from his prior-season team.
+            traded = current_team.get(str(gid)) not in (None, imp.get("team"))
+            tf = TRADE_FACTOR if traded else 1.0
+            drop = imp["impact"] * share * w * tf
             if phase == "offense":
-                off_drop += drop
+                if is_qb:
+                    off_qb += drop
+                else:
+                    off_nonqb += drop
             else:
                 def_drop += drop
-            detail.append({"gsis_id": gid, "status": status, "phase": phase,
-                           "snap_share": round(share, 3), "impact": imp["impact"],
-                           "epa_drop": round(drop, 4)})
+            detail.append({"gsis_id": gid, "status": status, "position": imp["position"],
+                           "phase": phase, "snap_share": round(share, 3),
+                           "traded": traded, "epa_drop": round(drop, 4)})
         if not detail:
             continue
-        off_drop = min(off_drop, UNIT_CAP)   # v1 stacking guardrail
+        off_drop = min(off_nonqb, UNIT_CAP) + off_qb      # QB uncapped
         def_drop = min(def_drop, UNIT_CAP)
         index[(wk, team)] = {
-            "offense": round(off_drop, 4),
-            "defense": round(def_drop, 4),
+            "offense": round(off_drop, 4), "defense": round(def_drop, 4),
             "off_var": round(min(VAR_CAP, 1 + VAR_PER_EPA * off_drop), 3),
             "def_var": round(min(VAR_CAP, 1 + VAR_PER_EPA * def_drop), 3),
             "detail": detail,
@@ -176,19 +179,50 @@ def build_injury_index(year):
     return index
 
 
+def build_weekly_diffs(year=None, include_qb=True):
+    """Per-team week-over-week availability changes (new out, returned, status
+    change). Saved to game_detail_cache/injury_diffs_<year>.csv for tracking."""
+    year = year or current_year()
+    idx = build_injury_index(year, include_qb=include_qb)
+    # gsis_id -> status by (team, week)
+    by_team = {}
+    for (wk, team), v in idx.items():
+        for d in v["detail"]:
+            by_team.setdefault(team, {}).setdefault(wk, {})[d["gsis_id"]] = d["status"]
+    rows = []
+    for team, weeks in by_team.items():
+        for wk in sorted(weeks):
+            prev = weeks.get(wk - 1, {})
+            cur = weeks[wk]
+            for g, st in cur.items():
+                if g not in prev:
+                    rows.append({"week": wk, "team": team, "gsis_id": g, "change": "added", "status": st})
+                elif prev[g] != st:
+                    rows.append({"week": wk, "team": team, "gsis_id": g, "change": "status", "status": f"{prev[g]}→{st}"})
+            for g, st in prev.items():
+                if g not in cur:
+                    rows.append({"week": wk, "team": team, "gsis_id": g, "change": "returned", "status": st})
+    out = pd.DataFrame(rows)
+    if len(out):
+        os.makedirs(CACHE_DIR, exist_ok=True)
+        out.to_csv(os.path.join(CACHE_DIR, f"injury_diffs_{year}.csv"), index=False)
+    return out
+
+
 def points_from_drop(epa_drop, projected_plays):
-    """Convert a unit EPA/play drop into a point adjustment for the GSF rating."""
     return round(epa_drop * projected_plays, 2)
 
 
 if __name__ == "__main__":
-    # Demo / validation: show the biggest team-week injury hits this season.
     import sys
-    year = int(sys.argv[1]) if len(sys.argv) > 1 else 2026
-    idx = build_injury_index(year)
+    yr = int(sys.argv[1]) if len(sys.argv) > 1 else None
+    idx = build_injury_index(yr)
     rows = sorted(idx.items(), key=lambda kv: kv[1]["offense"] + kv[1]["defense"], reverse=True)
-    print(f"\nTop injury-impacted team-weeks, {year} (EPA/play drop):")
+    print(f"\nTop injury-impacted team-weeks (EPA/play drop):")
     for (wk, team), v in rows[:12]:
-        print(f"  W{wk} {team}: off {v['offense']:+.3f} def {v['defense']:+.3f} "
-              f"| ~pts off@63 {points_from_drop(v['offense'],63)} def@63 {points_from_drop(v['defense'],63)} "
-              f"| {len(v['detail'])} players")
+        qbs = [d for d in v["detail"] if d["position"] == "QB"]
+        print(f"  W{wk} {team}: off {v['offense']:+.3f} def {v['defense']:+.3f}"
+              f" | pts off@63 {points_from_drop(v['offense'],63)} def@63 {points_from_drop(v['defense'],63)}"
+              f"{' | QB out' if qbs else ''}")
+    d = build_weekly_diffs(yr)
+    print(f"\nWeekly availability diffs: {len(d)} changes logged.")
