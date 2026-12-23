@@ -1148,6 +1148,53 @@ def loop_through_simulations(date_str):
             + np.where(df['Home Team 4 games in 17 days'] == 'Yes', FOUR_IN_SEVENTEEN_PENALTY, 0) # NEW 4-in-17 Penalty
             + np.where((df['Away Team'].map(_ATTR[0])) != df['Home Team'].map(_ATTR[0]), df['Home Team'].map(_ATTR[9]), 0)
         )
+
+		        # 4b. NEW: Non-QB injury adjustment to the Adjusted GSF Current Rank.
+        # Injury unit drops are EPA/play; multiply by league-average plays/game to
+        # express them on the GSF point scale (~±8.6), then subtract from the team's
+        # rank (lower rank = less favored). QBs are excluded here — the QB starter
+        # (auto_starters) and qb_rating_map own QB quality in the sim. Guarded: any
+        # failure leaves the ranks untouched.
+        try:
+            import injury_impact as _inj
+            _NMAP = {
+                'Arizona Cardinals': 'ARI', 'Atlanta Falcons': 'ATL', 'Baltimore Ravens': 'BAL',
+                'Buffalo Bills': 'BUF', 'Carolina Panthers': 'CAR', 'Chicago Bears': 'CHI',
+                'Cincinnati Bengals': 'CIN', 'Cleveland Browns': 'CLE', 'Dallas Cowboys': 'DAL',
+                'Denver Broncos': 'DEN', 'Detroit Lions': 'DET', 'Green Bay Packers': 'GB',
+                'Houston Texans': 'HOU', 'Indianapolis Colts': 'IND', 'Jacksonville Jaguars': 'JAX',
+                'Kansas City Chiefs': 'KC', 'Las Vegas Raiders': 'LV', 'Los Angeles Chargers': 'LAC',
+                'Los Angeles Rams': 'LA', 'Miami Dolphins': 'MIA', 'Minnesota Vikings': 'MIN',
+                'New England Patriots': 'NE', 'New Orleans Saints': 'NO', 'New York Giants': 'NYG',
+                'New York Jets': 'NYJ', 'Philadelphia Eagles': 'PHI', 'Pittsburgh Steelers': 'PIT',
+                'San Francisco 49ers': 'SF', 'Seattle Seahawks': 'SEA', 'Tampa Bay Buccaneers': 'TB',
+                'Tennessee Titans': 'TEN', 'Washington Commanders': 'WAS'
+            }
+            _iidx = _inj.get_injury_index(target_year, include_qb=False)
+            _pace = _inj.get_team_pace(target_year)   # {ABBR:{'offense':ppg,'defense':ppg}}, cached
+
+            def _inj_pts(team_full, wk):
+                try:
+                    abbr = _NMAP.get(team_full, team_full)
+                    rec = _inj.lookup(_iidx, int(wk), abbr)
+                    p = _pace.get(abbr, {"offense": 63.0, "defense": 63.0})
+                    return rec["offense"] * p["offense"] + rec["defense"] * p["defense"]
+                except Exception:
+                    return 0.0
+
+            _wk_col = 'NFL Week' if 'NFL Week' in df.columns else 'Week'
+            _home_inj = df.apply(lambda r: _inj_pts(r['Home Team'], r[_wk_col]), axis=1)
+            _away_inj = df.apply(lambda r: _inj_pts(r['Away Team'], r[_wk_col]), axis=1)
+            df['Home Team Adjusted Generic Sports Fan Current Rank'] = (
+                pd.to_numeric(df['Home Team Adjusted Generic Sports Fan Current Rank'], errors='coerce') - _home_inj)
+            df['Away Team Adjusted Generic Sports Fan Current Rank'] = (
+                pd.to_numeric(df['Away Team Adjusted Generic Sports Fan Current Rank'], errors='coerce') - _away_inj)
+            _nadj = int(((_home_inj.abs() + _away_inj.abs()) > 0).sum())
+            if _nadj:
+                print(f"   🩹 GSF injury adjustment applied to {_nadj} game-rows "
+                      f"(non-QB, team pace)")
+        except Exception as _e:
+            print(f"   ⚠️  GSF injury adjustment skipped ({_e})")
         
         # 5. NEW: Divisional Game Compression
         # If it's a divisional game, reduce the absolute difference between the teams' ranks by 15%
@@ -3535,7 +3582,35 @@ def loop_through_simulations(date_str):
             
             away_delta = qb_rating_map.get(away_qb, replacement_epa) - hist_baselines.get(away, replacement_epa)
             home_delta = qb_rating_map.get(home_qb, replacement_epa) - hist_baselines.get(home, replacement_epa)
-            
+
+            # --- Non-QB injury adjustment (guarded; no-op on any failure) ---
+            # Injury drops are EPA/play, same units as the QB delta, so they fold
+            # straight into home_qb_delta/away_qb_delta. QBs are owned by the
+            # qb_rating_map mechanism above, so the index is built include_qb=False.
+            try:
+                import injury_impact as _inj
+                _iw = None
+                try:
+                    _iw = int(starting_week)          # raw NFL week (injuries key on this)
+                except Exception:
+                    _iw = int(row.get('Week')) if row.get('Week') else None
+                if _iw:
+                    _idx = _inj.get_injury_index(target_year, include_qb=False)
+                    _h = _inj.lookup(_idx, _iw, home)
+                    _a = _inj.lookup(_idx, _iw, away)
+                    # Own offense hurt by own offensive injuries:
+                    home_delta -= _h["offense"]
+                    away_delta -= _a["offense"]
+                    # Offense helped when facing the opponent's weakened defense:
+                    home_delta += _a["defense"]
+                    away_delta += _h["defense"]
+                    if (_h["offense"] or _h["defense"] or _a["offense"] or _a["defense"]):
+                        print(f"   🩹 injuries {away}@{home} W{_iw}: "
+                              f"home Δ off -{_h['offense']:.3f}/def +{_a['defense']:.3f}, "
+                              f"away Δ off -{_a['offense']:.3f}/def +{_h['defense']:.3f}")
+            except Exception as _e:
+                print(f"   ⚠️  injury adjustment skipped ({_e})")
+			
             # 1. Get Weather
             raw_wind, precip, temp, is_dome, source = get_weather_for_game(
                 lat, lon, date, stadium, 
