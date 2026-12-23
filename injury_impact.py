@@ -240,6 +240,67 @@ def lookup(index, nfl_week, team_abbr):
     return rec
 
 
+# --- Team pace: scrimmage plays/game, for the EPA/play -> points conversion ---
+_PACE_CACHE = {}
+PACE_DEFAULT = 63.0  # league-ish fallback when a team/season has no data
+
+
+def get_team_pace(year=None, min_games=4):
+    """{ABBR: {'offense': off_ppg, 'defense': def_ppg}} of scrimmage plays/game.
+    'offense' = the team's own offensive plays/game; 'defense' = the plays the
+    team's defense faces/game. Current season; teams with < min_games played are
+    blended 50/50 with the prior season, and anything still missing falls back to
+    PACE_DEFAULT. Cached per year. Used by daily_2's GSF injury conversion."""
+    if year is None:
+        year = current_year()
+    if year in _PACE_CACHE:
+        return _PACE_CACHE[year]
+    try:
+        import nflreadpy as nfl
+        import polars as pl
+    except Exception:
+        _PACE_CACHE[year] = {}
+        return {}
+
+    def _season(yr):
+        try:
+            pbp = nfl.load_pbp(seasons=[yr]).filter(pl.col("play_type").is_in(["pass", "run"]))
+        except Exception:
+            return {}, {}, {}
+        o, d, g = {}, {}, {}
+        for r in pbp.group_by("posteam").agg(
+                [pl.len().alias("p"), pl.col("game_id").n_unique().alias("g")]).iter_rows(named=True):
+            if r["posteam"] and r["g"]:
+                o[r["posteam"]] = r["p"] / r["g"]
+                g[r["posteam"]] = r["g"]
+        for r in pbp.group_by("defteam").agg(
+                [pl.len().alias("p"), pl.col("game_id").n_unique().alias("g")]).iter_rows(named=True):
+            if r["defteam"] and r["g"]:
+                d[r["defteam"]] = r["p"] / r["g"]
+        return o, d, g
+
+    o, d, g = _season(year)
+    lo = sum(o.values()) / len(o) if o else PACE_DEFAULT
+    ld = sum(d.values()) / len(d) if d else PACE_DEFAULT
+    po, pd_ = {}, {}
+    if (not o) or any(g.get(t, 0) < min_games for t in set(o) | set(d)):
+        po, pd_, _ = _season(year - 1)
+
+    pace = {}
+    for t in set(o) | set(d) | set(po) | set(pd_):
+        games = g.get(t, 0)
+        if games >= min_games:
+            off, dff = o.get(t, lo), d.get(t, ld)
+        elif games > 0:                       # thin current sample: blend w/ prior
+            off = 0.5 * o.get(t, lo) + 0.5 * po.get(t, lo)
+            dff = 0.5 * d.get(t, ld) + 0.5 * pd_.get(t, ld)
+        else:                                 # no current data: prior season, else league
+            off, dff = po.get(t, lo), pd_.get(t, ld)
+        pace[t] = {"offense": round(off, 1), "defense": round(dff, 1)}
+    _PACE_CACHE[year] = pace
+    return pace
+
+
 if __name__ == "__main__":
     import sys
     yr = int(sys.argv[1]) if len(sys.argv) > 1 else None
