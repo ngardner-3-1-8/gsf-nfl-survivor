@@ -213,6 +213,33 @@ def points_from_drop(epa_drop, projected_plays):
     return round(epa_drop * projected_plays, 2)
 
 
+# --- Memoized accessor for daily_2 (build once per process, look up per game) ---
+_INDEX_CACHE = {}
+
+
+def get_injury_index(year=None, include_qb=False):
+    """Cached build_injury_index. daily_2 calls this per game row; the network
+    fetch + modeling runs only on the first call. include_qb defaults to False
+    because the sim's QB-rating mechanism (auto_starters + qb_rating_map) already
+    owns QB quality; this index supplies only the non-QB units."""
+    key = (year, bool(include_qb))
+    if key not in _INDEX_CACHE:
+        try:
+            _INDEX_CACHE[key] = build_injury_index(year=year, include_qb=include_qb)
+        except Exception as e:
+            print(f"   ⚠️  injury index unavailable ({e}) — injuries treated as none")
+            _INDEX_CACHE[key] = {}
+    return _INDEX_CACHE[key]
+
+
+def lookup(index, nfl_week, team_abbr):
+    """Safe (week, team)->record lookup. Returns zero-drop record if absent."""
+    rec = index.get((int(nfl_week), str(team_abbr).strip().upper()))
+    if rec is None:
+        return {"offense": 0.0, "defense": 0.0, "off_var": 0.0, "def_var": 0.0, "detail": []}
+    return rec
+
+
 if __name__ == "__main__":
     import sys
     yr = int(sys.argv[1]) if len(sys.argv) > 1 else None
