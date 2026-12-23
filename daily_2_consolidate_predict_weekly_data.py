@@ -1788,6 +1788,26 @@ def loop_through_simulations(date_str):
         Prefers the hand-maintained starting_qb_injuries_{year}.py module when it
         exists; otherwise derives both from that season's actual QB usage.
         """
+    def load_qb_starter_config(target_year, upcoming_week=None):
+        """
+        Returns (TYPICAL_STARTERS, MANUAL_CURRENT_STARTERS).
+
+        Prefers depth-chart + injury auto-resolution; falls back to a
+        hand-maintained starting_qb_injuries_{year}.py module, then to
+        deriving both from that season's actual QB usage.
+        """
+        # ── Primary: auto-resolve starters from depth chart + injuries ─────────
+        try:
+            import auto_starters
+            typical, manual = auto_starters.resolve_starters(target_year, upcoming_week)
+            if manual:
+                print(f"   ✅ QB starters auto-resolved (depth chart + injuries): "
+                      f"{len(manual)} teams, {len(typical)} typical")
+                return typical, manual
+            print("   ℹ️  auto_starters returned nothing — trying manual module / derivation")
+        except Exception as e:
+            print(f"   ⚠️  auto_starters failed ({e}) — trying manual module / derivation")
+
         module_name = f"starting_qb_injuries_{target_year}"
         try:
             qb_module = importlib.import_module(module_name)
