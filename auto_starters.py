@@ -71,13 +71,32 @@ def _out_qbs(year, nfl_week):
     return out
 
 
-def _qb_depth(year):
-    """team(abbr) -> [gsis_id,...] ordered by depth (pos_rank), latest snapshot."""
+def _as_of():
+    """Pipeline as-of datetime when replaying history (run_config), else None (live)."""
+    try:
+        from run_config import as_of_datetime, is_replay
+        if is_replay():
+            return as_of_datetime()
+    except Exception:
+        pass
+    return None
+
+
+def _qb_depth(year, as_of=None):
+    """team(abbr) -> [gsis_id,...] ordered by depth (pos_rank).
+
+    Uses the most recent depth-chart snapshot at or before `as_of` (so a
+    historical replay doesn't see future charts); with as_of=None it uses the
+    latest snapshot, i.e. identical to live behavior."""
     import nflreadpy as nfl
     dc = nfl.load_depth_charts(seasons=[year]).to_pandas()
     qb = dc[dc["pos_abb"] == "QB"].copy() if "pos_abb" in dc.columns else dc[dc.get("position") == "QB"].copy()
     if "dt" in qb.columns:
-        qb = qb[qb["dt"] == qb["dt"].max()]          # latest depth-chart snapshot
+        qb["dt"] = pd.to_datetime(qb["dt"], errors="coerce", utc=True).dt.tz_localize(None)
+        if as_of is not None:
+            qb = qb[qb["dt"] <= pd.Timestamp(as_of)]
+        if not qb.empty:
+            qb = qb[qb["dt"] == qb["dt"].max()]       # latest snapshot <= as_of
     qb = qb.dropna(subset=["gsis_id"])
     qb["pos_rank"] = pd.to_numeric(qb["pos_rank"], errors="coerce").fillna(99)
     depth = {}
@@ -88,7 +107,8 @@ def _qb_depth(year):
 
 def resolve_starters(year, upcoming_week):
     """Return (typical, current) dicts {TEAM_ABBR: qb_player_name}."""
-    depth = _qb_depth(year)
+    as_of = _as_of()                 # None on live runs; a past date when replaying
+    depth = _qb_depth(year, as_of=as_of)
     g2n = _gsis_to_name(year)
     # Injuries key on the raw NFL week, not the Circa-shifted upcoming_week.
     nfl_week = _nfl_week(upcoming_week)
