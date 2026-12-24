@@ -1,4 +1,4 @@
-name: Annual Player Impact Build
+name: Annual 3 Player Impact Build
 
 # Builds nfl-power-ratings/game_detail_cache/player_impact_<season>.csv for the
 # just-completed season. Participation data (required) is only released after the
@@ -35,7 +35,7 @@ jobs:
       - name: Annual 3 Build player impact
         run: |
           if [ -n "${{ github.event.inputs.season }}" ]; then
-            python build_player_impact.py --season ${{ github.event.inputs.season }}
+            python annual_3_build_player_impact.py --season ${{ github.event.inputs.season }}
           else
             python annual_3_build_player_impact.py
           fi
