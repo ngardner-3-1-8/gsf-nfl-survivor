@@ -141,11 +141,13 @@ function InjuryImpact({ impact }) {
             <li key={i} className="text-[10px] flex items-center justify-between gap-2">
               <span className="text-gray-400 truncate">
                 {p.name} <span className="text-gray-600">({p.pos})</span>
-                {p.kind === 'return'
+                {p.kind === 'signing'
+                  ? <span className="text-emerald-500/80"> new · {Math.round((p.ramp ?? 1) * 100)}% ramped</span>
+                  : p.kind === 'return'
                   ? <span className="text-emerald-500/80"> back</span>
                   : p.decay != null ? <span className="text-gray-600"> · {Math.round((1 - p.decay) * 100)}% priced in</span> : null}
               </span>
-              <span className={`flex-shrink-0 ${p.kind === 'return' ? 'text-emerald-400' : 'text-red-400'}`}>
+              <span className={`flex-shrink-0 ${p.kind === 'out' ? 'text-red-400' : 'text-emerald-400'}`}>
                 {fmtPts(p.pts)}
               </span>
             </li>
