@@ -2609,9 +2609,9 @@ def get_splash_contests():
             c = _splash.get_contest(key)
             # Live entry counts from the picks file; fall back to the manual
             # config values when the file isn't available yet.
-            _live_total = _live_surv = None
+            _live_total = _live_surv = _as_of = None
             if _year is not None:
-                _live_total, _live_surv = live_entry_counts(
+                _live_total, _live_surv, _as_of = live_entry_counts(
                     _SPLASH_TO_CC.get(key, key), _year, _week)
             _total = _live_total if _live_total is not None else c.get("total_entries", c.get("entries"))
             _surv = _live_surv if _live_surv is not None else c.get("surviving_entries", c.get("survivors"))
@@ -2622,6 +2622,11 @@ def get_splash_contests():
                 # remain manual static config below.
                 "total_entries": _total,
                 "surviving_entries": _surv,
+                # Last week the picks file reflects, and an optional explicit
+                # final week (set in splash_config when a contest has ended) so
+                # the UI can label the count "as of Week N" / "Final · Week N".
+                "as_of_week": _as_of,
+                "final_week": c.get("final_week"),
                 "entry_fee": c.get("entry_fee"),
                 "total_prize": c.get("total_prize"),
                 "double_pick_weeks": list(c.get("double_pick_weeks", [])),
@@ -2648,14 +2653,16 @@ def get_circa_contest_stats():
             _year, _week = _ctx["target_year"], _ctx["upcoming_week"]
         except Exception:
             _year = _week = None
-        _total = _surv = None
+        _total = _surv = _as_of = None
         if _year is not None:
-            _total, _surv = live_entry_counts("circa", _year, _week)
+            _total, _surv, _as_of = live_entry_counts("circa", _year, _week)
         return {
             "key": c["key"],
             "display_name": c["display_name"],
             "total_entries": _total,
             "surviving_entries": _surv,
+            "as_of_week": _as_of,
+            "final_week": c.get("final_week"),
             "entry_fee": c["entry_fee"],
             "total_prize": c["total_prize"],
             "double_pick_weeks": list(c.get("double_pick_weeks", [])),
