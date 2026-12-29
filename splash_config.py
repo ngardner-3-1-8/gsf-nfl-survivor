@@ -32,6 +32,9 @@ SPLASH_CONTESTS = {
         "display_name": "The Big Splash",
         "total_entries": 33334,          # ← update each week
         "surviving_entries": 24737,        # ← update each week
+        "final_week": None,              # ← set to the NFL week the contest ended
+                                         #   (e.g. 15) to label the count "Final ·
+                                         #   Week N"; leave None while it's live.
         "entry_fee": 100,
         "total_prize": 3000000,
         "double_pick_weeks": [3, 6, 9, 12, 13, 14, 15, 16],   # ← e.g. [10, 14, 17] as they're announced
@@ -56,6 +59,8 @@ SPLASH_CONTESTS = {
         "display_name": "The Survivor World Championship",
         "total_entries": 20839,           # ← update each week
         "surviving_entries": 15657,         # ← update each week
+        "final_week": None,               # ← set to the NFL week the contest ended
+                                          #   to label the count "Final · Week N".
         "entry_fee": 1000,
         "total_prize": 21000000,
         "double_pick_weeks": [9, 12, 13, 14, 15, 16],   # ← e.g. [6, 12] as they're announced
