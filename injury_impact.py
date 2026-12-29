@@ -50,6 +50,11 @@ PLAY_THRESH = 0.25       # snap-% above which a player counts as having played a
 DECAY_WEEK = 0.00475 * 7
 RETURN_MIN = 0.08        # ignore return-boosts below this absent-weight fraction
 
+# Acclimation ramp for a newly-acquired player (traded / free-agent signing):
+# his credited impact grows over his first games with the NEW team as he earns
+# snaps and learns the system. Offense installs are deeper, so a longer ramp.
+RAMP_GAMES = {"offense": 3, "defense": 2}
+
 
 def current_year():
     try:
@@ -147,18 +152,22 @@ def build_snap_share(year):
 
 
 def _availability(year):
-    """(played, team_weeks): played = {gsis_id: set(weeks with real snaps)};
-    team_weeks = {team: set(weeks the team appears in snap data)}. Used to decay a
-    player's injury/return impact by how much of the recency-weighted rating window
-    already reflects his absence (or, for a returner, still reflects it)."""
+    """(played_by_team, team_weeks):
+      played_by_team = {gsis_id: {team: set(weeks he played FOR that team)}}
+      team_weeks     = {team: set(weeks the team appears in snap data)}
+    Keeping availability per-team matters for mid-season movers: a player's games
+    for a PRIOR team this season must not count as 'present' for his new team."""
     sc = _snap_df(year)
     team_col = next((c for c in ("team", "recent_team") if c in sc.columns), None)
-    played = (sc[sc["_maxpct"] > PLAY_THRESH]
-              .groupby("gsis_id")["week"].apply(lambda s: set(int(w) for w in s)).to_dict())
+    played_by_team = {}
+    if team_col:
+        pl = sc[(sc["_maxpct"] > PLAY_THRESH) & sc[team_col].notna()]
+        for (gid, tm), grp in pl.groupby(["gsis_id", team_col]):
+            played_by_team.setdefault(str(gid), {})[tm] = set(int(w) for w in grp["week"])
     team_weeks = ({} if not team_col else
                   sc.dropna(subset=[team_col])
                     .groupby(team_col)["week"].apply(lambda s: set(int(w) for w in s)).to_dict())
-    return played, team_weeks
+    return played_by_team, team_weeks
 
 
 def _presence(played_weeks, team_weeks, ref_week):
@@ -227,7 +236,10 @@ def build_injury_index(year=None, include_qb=True):
     snap = build_snap_share(year)
     current_team, reserve = _rosters(year)
     entries = _entries(year, reserve)
-    played, team_weeks = _availability(year)
+    played_by_team, team_weeks = _availability(year)
+
+    def _tp(gid, team):
+        return played_by_team.get(str(gid), {}).get(team, set())
 
     # Teams and weeks to evaluate. Weeks come from the injury report, plus each
     # team's next (upcoming) week so a returner shows up even before that week's
@@ -239,8 +251,9 @@ def build_injury_index(year=None, include_qb=True):
             eval_weeks.add(max(ws) + 1)
     eval_weeks = sorted(w for w in eval_weeks if w)
 
-    # Return candidates per team: impact players currently on the team who have
-    # missed at least one of the team's games (i.e. have an absence to re-credit).
+    # Return/newcomer candidates per team: impact players currently on the team
+    # who have missed at least one of the team's games — whether coming back from
+    # injury or newly acquired (a signing/trade has zero team games so far).
     cand_by_team = {}
     for gid, imp in impact.items():
         if imp["phase"] == "special":
@@ -251,7 +264,7 @@ def build_injury_index(year=None, include_qb=True):
         if not t:
             continue
         tw = team_weeks.get(t, set())
-        if tw and (tw - played.get(str(gid), set())):
+        if tw and (tw - _tp(gid, t)):
             cand_by_team.setdefault(t, []).append(str(gid))
 
     index = {}
@@ -279,7 +292,7 @@ def build_injury_index(year=None, include_qb=True):
                 w = STATUS_WEIGHT.get(status, 0.0)
                 traded = current_team.get(str(gid)) not in (None, imp.get("team"))
                 tf = TRADE_FACTOR if traded else 1.0
-                wp = _presence(played.get(str(gid), set()), team_weeks.get(team, set()), wk)
+                wp = _presence(_tp(gid, team), team_weeks.get(team, set()), wk)
                 decay = 1.0 if wp is None else wp       # share of rating still 'with' him
                 drop = imp["impact"] * share * w * tf * decay
                 if drop == 0:
@@ -306,10 +319,11 @@ def build_injury_index(year=None, include_qb=True):
                 share = 1.0 if is_qb else snap.get(gid, {}).get(phase, 0.0)
                 if share <= 0:
                     continue
+                tp = _tp(gid, team)
                 prior = [w for w in team_weeks.get(team, set()) if w < wk]
-                if not prior or max(prior) not in played.get(gid, set()):
+                if not prior or max(prior) not in tp:
                     continue                             # hasn't actually played the latest game
-                wp = _presence(played.get(gid, set()), team_weeks.get(team, set()), wk)
+                wp = _presence(tp, team_weeks.get(team, set()), wk)
                 if wp is None:
                     continue
                 w_absent = 1.0 - wp
@@ -317,7 +331,16 @@ def build_injury_index(year=None, include_qb=True):
                     continue
                 traded = current_team.get(gid) not in (None, imp.get("team"))
                 tf = TRADE_FACTOR if traded else 1.0
-                boost = imp["impact"] * share * tf * w_absent
+                # Acclimation ramp: a newly-acquired player (traded / signing) is
+                # credited only partially until he's played a few games with the
+                # new team — offense ramps over 3, defense over 2. Homegrown
+                # returners (already know the system) ramp instantly.
+                games_with_team = sum(1 for w in tp if w < wk)
+                if traded:
+                    ramp = min(1.0, games_with_team / RAMP_GAMES.get(phase, 3))
+                else:
+                    ramp = 1.0
+                boost = imp["impact"] * share * tf * w_absent * ramp
                 if boost == 0:
                     continue
                 if phase == "offense":
@@ -325,9 +348,11 @@ def build_injury_index(year=None, include_qb=True):
                     off_nonqb -= 0.0 if is_qb else boost
                 else:
                     def_nonqb -= boost
-                detail.append({"gsis_id": gid, "status": "Returned", "position": imp["position"],
-                               "phase": phase, "snap_share": round(share, 3), "traded": traded,
-                               "kind": "return", "decay": round(w_absent, 3),
+                kind = "signing" if (traded and ramp < 1.0) else "return"
+                detail.append({"gsis_id": gid, "status": ("Acclimating" if kind == "signing" else "Returned"),
+                               "position": imp["position"], "phase": phase,
+                               "snap_share": round(share, 3), "traded": traded, "kind": kind,
+                               "decay": round(w_absent, 3), "ramp": round(ramp, 2),
                                "epa_drop": round(-boost, 4)})
 
             if not detail:
