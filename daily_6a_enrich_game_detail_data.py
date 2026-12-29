@@ -537,7 +537,7 @@ def _impact_payload(impact_index, name_map, week, abbr):
         players.append({
             "name": name_map.get(str(d["gsis_id"]), d["position"]),
             "pos": d["position"], "kind": d.get("kind", "out"),
-            "status": d["status"], "decay": d.get("decay"),
+            "status": d["status"], "decay": d.get("decay"), "ramp": d.get("ramp"),
             "pts": round(d["epa_drop"] * INJ_PLAYS, 2),
         })
     players.sort(key=lambda x: abs(x["pts"]), reverse=True)
