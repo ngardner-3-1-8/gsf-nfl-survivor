@@ -14,12 +14,41 @@ that change weekly are derived here.
                           -> count Total_Wins >= upcoming_week - 1
 """
 
+import glob
 import os
 import re
 
 import pandas as pd
 
 from contest_config import CONTESTS
+
+
+def _counts_from_latest_raw(raw_glob):
+    """(total, surviving, week) from the latest raw Splash weekly export — the
+    authoritative survival source. Each raw row is an entry; survivors are the
+    rows whose Status is 'Alive'. Returns None if no usable raw file exists.
+    This avoids the canonical file's de-dup, whose EntryName key isn't unique and
+    silently drops colliding alive entries (e.g. World Championship 16 -> 12)."""
+    files = glob.glob(raw_glob)
+    if not files:
+        return None
+
+    def _wk(p):
+        m = re.search(r"Week_(\d+)", os.path.basename(p))
+        return int(m.group(1)) if m else -1
+
+    latest = max(files, key=_wk)
+    week = _wk(latest)
+    try:
+        df = pd.read_csv(latest, low_memory=False)
+    except Exception:
+        return None
+    if "Status" not in df.columns:
+        return None
+    status = df["Status"].astype(str).str.strip().str.lower()
+    surviving = int((status == "alive").sum())
+    total = int(len(df))
+    return (total, surviving, week if week >= 0 else None)
 
 
 def _as_of_week(df):
@@ -45,6 +74,16 @@ def live_entry_counts(contest_key, year, upcoming_week=None):
     cfg = CONTESTS.get(contest_key)
     if not cfg:
         return (None, None, None)
+
+    # Prefer the authoritative raw weekly export when one is configured (Splash
+    # contests): its 'Status' column is the ground truth for survivors and it
+    # isn't subject to the canonical file's non-unique-key de-dup.
+    raw_glob = cfg.get("raw_picks_glob")
+    if raw_glob:
+        raw = _counts_from_latest_raw(raw_glob)
+        if raw is not None:
+            return raw
+
     pattern = cfg.get("picks_pattern")
     if not pattern:
         return (None, None, None)
