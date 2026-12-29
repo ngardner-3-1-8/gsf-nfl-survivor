@@ -113,6 +113,49 @@ const STATUS_TONE = {
   Questionable: 'text-yellow-400',
 }
 
+function fmtPts(x) {
+  // Display from the team's point of view: negative = rating weakened.
+  const v = -Number(x || 0)
+  return `${v >= 0 ? '+' : '\u2212'}${Math.abs(v).toFixed(1)}`
+}
+
+function InjuryImpact({ impact }) {
+  if (!impact) return null
+  const players = (impact.players || []).filter((p) => Math.abs(p.pts) >= 0.05)
+  const net = -Number(impact.net_pts || 0)
+  const top = players.slice(0, 6)
+  return (
+    <div className="mb-1.5 rounded bg-gray-800/40 px-2 py-1.5">
+      <div className="flex items-center justify-between text-xs">
+        <span className="text-gray-400">Injury-adj. rating</span>
+        <span className={net < -0.05 ? 'text-red-400 font-medium' : net > 0.05 ? 'text-emerald-400 font-medium' : 'text-gray-400'}>
+          {fmtPts(impact.net_pts)} pts
+        </span>
+      </div>
+      <div className="text-[10px] text-gray-500 mb-1">
+        off {fmtPts(impact.offense_pts)} · def {fmtPts(impact.defense_pts)}
+      </div>
+      {top.length > 0 && (
+        <ul className="flex flex-col gap-0.5">
+          {top.map((p, i) => (
+            <li key={i} className="text-[10px] flex items-center justify-between gap-2">
+              <span className="text-gray-400 truncate">
+                {p.name} <span className="text-gray-600">({p.pos})</span>
+                {p.kind === 'return'
+                  ? <span className="text-emerald-500/80"> back</span>
+                  : p.decay != null ? <span className="text-gray-600"> · {Math.round((1 - p.decay) * 100)}% priced in</span> : null}
+              </span>
+              <span className={`flex-shrink-0 ${p.kind === 'return' ? 'text-emerald-400' : 'text-red-400'}`}>
+                {fmtPts(p.pts)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
 function InjuryList({ label, data }) {
   const players = data?.players || []
   return (
@@ -125,6 +168,7 @@ function InjuryList({ label, data }) {
           </span>
         )}
       </div>
+      <InjuryImpact impact={data?.impact} />
       {players.length === 0 ? (
         <p className="text-xs text-gray-600 italic">No injuries reported</p>
       ) : (
