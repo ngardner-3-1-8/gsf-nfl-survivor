@@ -801,22 +801,39 @@ def get_recommended_bets(year: int = Query(None)):
             upcoming_week = data["upcoming_week"]
             year = current_year
             # load_current_data now serves the whole-season Live Schedule, but
-            # this tab should only show the UPCOMING + future weeks, exactly as
-            # it did when it read the per-week sim file. Restrict on Week_x (the
-            # Circa-shifted week upcoming_week is expressed in). Completed weeks
+            # this tab should only show the UPCOMING + future weeks. We key the
+            # cutoff off the NFL week rather than the Circa-shifted Week_x so a
+            # holiday week shows WHOLE: e.g. during Christmas the 4 Circa
+            # "Christmas" games (Week_x=17) and the other 12 Week-16 games
+            # (Week_x=18) share NFL Week 16 and appear together, instead of the
+            # tab being pinned to just the 4-game Circa bucket. Completed weeks
             # belong in the Bet History tab, not here.
-            if "Week_x" in df.columns:
+            if "NFL Week" in df.columns and "Week_x" in df.columns:
+                _cur = df[pd.to_numeric(df["Week_x"], errors="coerce") == upcoming_week]
+                _upcoming_nfl_week = (
+                    pd.to_numeric(_cur["NFL Week"], errors="coerce").min()
+                    if not _cur.empty else None
+                )
+                if _upcoming_nfl_week is not None and not pd.isna(_upcoming_nfl_week):
+                    df = df[pd.to_numeric(df["NFL Week"], errors="coerce")
+                            >= _upcoming_nfl_week].copy()
+                else:
+                    df = df[pd.to_numeric(df["Week_x"], errors="coerce") >= upcoming_week].copy()
+            elif "Week_x" in df.columns:
                 df = df[pd.to_numeric(df["Week_x"], errors="coerce") >= upcoming_week].copy()
 
         df = df.replace([np.inf, -np.inf], np.nan)
 
-        # Human-facing label for the upcoming week. upcoming_week is the internal
-        # Circa-shifted Week_x (e.g. 14 after Thanksgiving); the Circa Week value
-        # is the number the contest/user actually calls it (e.g. "13", or a
-        # holiday name like "Thanksgiving"). Surface it so the UI can show that
-        # instead of the shifted index.
+        # Human-facing label for the upcoming week. Because this tab now groups by
+        # NFL week (so a holiday week shows whole), label it with the NFL week the
+        # cutoff is anchored to — e.g. "Week 16" rather than the Circa "Christmas"
+        # bucket. Falls back to the Circa Week value if NFL Week isn't present.
         upcoming_circa_week = None
-        if "Week_x" in df.columns and "Circa Week" in df.columns:
+        if "NFL Week" in df.columns:
+            _nw = pd.to_numeric(df["NFL Week"], errors="coerce").min()
+            if not pd.isna(_nw):
+                upcoming_circa_week = str(int(_nw))
+        if upcoming_circa_week is None and "Week_x" in df.columns and "Circa Week" in df.columns:
             _m = df[pd.to_numeric(df["Week_x"], errors="coerce") == upcoming_week]
             if not _m.empty and pd.notna(_m.iloc[0]["Circa Week"]):
                 upcoming_circa_week = str(_m.iloc[0]["Circa Week"])
