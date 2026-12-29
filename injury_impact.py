@@ -61,6 +61,41 @@ def load_player_impact(impact_season):
             for _, r in df.iterrows()}
 
 
+# Blend each player's impact across the previous two seasons, recency-weighted.
+# Weights are renormalized over whichever seasons a player actually appears in,
+# so a one-season player (rookie / missed a full year) keeps his full impact
+# rather than being dampened toward zero by a flat multiplier.
+IMPACT_BLEND_WEIGHTS = (0.75, 0.25)   # (latest season, season before it)
+
+
+def load_player_impact_blended(latest_season, weights=IMPACT_BLEND_WEIGHTS):
+    """Recency-weighted blend of player_impact_{latest_season}.csv and
+    player_impact_{latest_season-1}.csv. Metadata (phase/position/team) comes from
+    the latest season a player appears in. Falls back to whichever single season
+    exists if the other is missing."""
+    w1, w2 = weights
+    s1 = load_player_impact(latest_season)          # most recent prior season
+    s2 = load_player_impact(latest_season - 1)      # two seasons back
+    if not s2:
+        return s1                                   # only the latest season available
+    if not s1:
+        print(f"  [injury] no {latest_season} impact — using {latest_season - 1} only")
+        return s2
+    blended = {}
+    for gid in set(s1) | set(s2):
+        a, b = s1.get(gid), s2.get(gid)
+        if a and b:
+            imp = (w1 * a["impact"] + w2 * b["impact"]) / (w1 + w2)
+            meta = a
+        elif a:
+            imp, meta = a["impact"], a            # only latest season
+        else:
+            imp, meta = b["impact"], b            # only two-seasons-ago
+        blended[gid] = {"phase": meta["phase"], "impact": imp,
+                        "position": meta.get("position"), "team": meta.get("team")}
+    return blended
+
+
 def build_snap_share(year):
     import nflreadpy as nfl
     sc = nfl.load_snap_counts(seasons=[year]).to_pandas()
@@ -127,7 +162,7 @@ def _entries(year, reserve):
 
 def build_injury_index(year=None, include_qb=True):
     year = year or current_year()
-    impact = load_player_impact(year - 1)
+    impact = load_player_impact_blended(year - 1)
     if not impact:
         return {}
     snap = build_snap_share(year)
