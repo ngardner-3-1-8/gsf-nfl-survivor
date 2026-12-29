@@ -510,10 +510,62 @@ def fetch_forecast(lat, lon, date_str):
 # ──────────────────────────────────────────────────────────────────────────
 # Enrich one dataframe in place
 # ──────────────────────────────────────────────────────────────────────────
+INJ_PLAYS = 63   # league-avg plays/game, to express EPA/play impact as rating points
+
+
+def _gsis_name_map():
+    """gsis_id -> display name, for labeling the quantified injury impact."""
+    try:
+        import nflreadpy as nfl
+        p = nfl.load_players().to_pandas()
+        ncol = "display_name" if "display_name" in p.columns else "full_name"
+        p = p.dropna(subset=["gsis_id", ncol])
+        return dict(zip(p["gsis_id"].astype(str), p[ncol]))
+    except Exception:
+        return {}
+
+
+def _impact_payload(impact_index, name_map, week, abbr):
+    """Per-team quantified injury-rating impact (points) from injury_impact, or
+    None when there's nothing to report. Positive points = team weakened; a
+    returning player contributes negative points (strengthens the team)."""
+    rec = impact_index.get((int(week), abbr))
+    if not rec or not rec.get("detail"):
+        return None
+    players = []
+    for d in rec["detail"]:
+        players.append({
+            "name": name_map.get(str(d["gsis_id"]), d["position"]),
+            "pos": d["position"], "kind": d.get("kind", "out"),
+            "status": d["status"], "decay": d.get("decay"),
+            "pts": round(d["epa_drop"] * INJ_PLAYS, 2),
+        })
+    players.sort(key=lambda x: abs(x["pts"]), reverse=True)
+    off_pts = round(rec["offense"] * INJ_PLAYS, 2)
+    def_pts = round(rec["defense"] * INJ_PLAYS, 2)
+    return {
+        "net_pts": round(off_pts + def_pts, 2),
+        "offense_pts": off_pts, "defense_pts": def_pts,
+        "players": players,
+    }
+
+
 def enrich_df(df, year, api_key, do_weather=True):
     inj_index = build_injury_index(year)
     res_by_week, res_latest = build_reserve_index(year)
     sched_index = build_schedule_index(year)
+
+    # Quantified injury-rating impact (decayed out-penalties + return boosts),
+    # non-QB (the QB starter mechanism owns QBs). Guarded: any failure leaves the
+    # impact columns blank and the modal just omits the section.
+    try:
+        import injury_impact as _ii
+        impact_index = _ii.get_injury_index(year, include_qb=False)
+        impact_names = _gsis_name_map() if impact_index else {}
+        print(f"  [injury-impact] quantified impact for {len(impact_index)} team-weeks.")
+    except Exception as e:
+        print(f"  [injury-impact] unavailable ({e}) — skipping quantified impact.")
+        impact_index, impact_names = {}, {}
     # Going forward: capture opening lines from the current posted line (free).
     # The paid historical fetch (build_opening_lines) is used only by the one-time
     # backfill of past seasons.
@@ -525,6 +577,7 @@ def enrich_df(df, year, api_key, do_weather=True):
         "Away Team Injury Count", "Home Team Injury Count",
         "Away Team Questionable Count", "Home Team Questionable Count",
         "Away Team Reserve Count", "Home Team Reserve Count",
+        "Away Team Injury Impact", "Home Team Injury Impact",
         "Opening Home Spread", "Opening Total",
         "Opening Home Moneyline", "Opening Away Moneyline",
         "Forecast Temperature", "Forecast Wind", "Forecast Precipitation",
@@ -568,6 +621,14 @@ def enrich_df(df, year, api_key, do_weather=True):
         df.at[i, "Home Team Questionable Count"] = h_q
         df.at[i, "Away Team Reserve Count"] = a_res
         df.at[i, "Home Team Reserve Count"] = h_res
+
+        # Quantified injury-rating impact (points), per team.
+        ai = _impact_payload(impact_index, impact_names, week, away_abbr)
+        hi = _impact_payload(impact_index, impact_names, week, home_abbr)
+        if ai is not None:
+            df.at[i, "Away Team Injury Impact"] = json.dumps(ai)
+        if hi is not None:
+            df.at[i, "Home Team Injury Impact"] = json.dumps(hi)
 
         # Overtime + primetime (from the schedule index, keyed by Game ID)
         sc = sched_index.get(str(row.get("Game ID")))
