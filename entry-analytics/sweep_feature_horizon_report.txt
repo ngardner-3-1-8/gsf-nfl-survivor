@@ -9,26 +9,26 @@ MAE in pick-% points (lower better); Spearman (higher better).
 
   best feature count by horizon (lowest MAE):
     h= 0:  top_n=  15  (MAE 0.0411, n=13)
-    h= 1:  top_n=   9  (MAE 0.0457, n=12)
-    h= 2:  top_n=   9  (MAE 0.0500, n=11)
-    h= 3:  top_n=   9  (MAE 0.0560, n=10)
-    h= 4:  top_n=   9  (MAE 0.0573, n=9)
-    h= 5:  top_n=   9  (MAE 0.0605, n=8)
-    h= 6:  top_n=  40  (MAE 0.0657, n=7)
-    h= 7:  top_n=  30  (MAE 0.0652, n=6)
-    h= 8:  top_n=  30  (MAE 0.0707, n=5)
-    h= 9:  top_n=  30  (MAE 0.0764, n=4)
-    h=10:  top_n=  30  (MAE 0.0939, n=3)
-    h=11:  top_n=  30  (MAE 0.1144, n=2)
-    h=12:  top_n=  40  (MAE 0.1185, n=1)
+    h= 1:  top_n=  15  (MAE 0.0455, n=12)
+    h= 2:  top_n=  15  (MAE 0.0497, n=11)
+    h= 3:  top_n=  15  (MAE 0.0554, n=10)
+    h= 4:  top_n=  15  (MAE 0.0569, n=9)
+    h= 5:  top_n=  30  (MAE 0.0607, n=8)
+    h= 6:  top_n=  40  (MAE 0.0659, n=7)
+    h= 7:  top_n=  30  (MAE 0.0651, n=6)
+    h= 8:  top_n=  40  (MAE 0.0711, n=5)
+    h= 9:  top_n=  30  (MAE 0.0765, n=4)
+    h=10:  top_n=  40  (MAE 0.0940, n=3)
+    h=11:  top_n=   9  (MAE 0.1143, n=2)
+    h=12:  top_n=  30  (MAE 0.1183, n=1)
 
   per-config decay:
-    top_n=   9: MAE@h0=0.0417  skill half-life=3.48 wks
+    top_n=   9: MAE@h0=0.0417  skill half-life=1.87 wks
     top_n=  15: MAE@h0=0.0411  skill half-life=3.58 wks
-    top_n=  30: MAE@h0=0.0415  skill half-life=1.91 wks
-    top_n=  40: MAE@h0=0.0412  skill half-life=3.23 wks
-    top_n=  60: MAE@h0=0.0415  skill half-life=3.56 wks
-    top_n= all: MAE@h0=0.0415  skill half-life=1.95 wks
+    top_n=  30: MAE@h0=0.0416  skill half-life=2.88 wks
+    top_n=  40: MAE@h0=0.0417  skill half-life=1.75 wks
+    top_n=  60: MAE@h0=0.0419  skill half-life=1.47 wks
+    top_n= all: MAE@h0=0.0416  skill half-life=1.53 wks
 
 ##########################################################################
 ## CIRCA
@@ -36,58 +36,58 @@ MAE in pick-% points (lower better); Spearman (higher better).
 
   best feature count by horizon (lowest MAE):
     h= 0:  top_n=   9  (MAE 0.0223, n=112)
-    h= 1:  top_n=  15  (MAE 0.0278, n=104)
-    h= 2:  top_n=  15  (MAE 0.0286, n=98)
-    h= 3:  top_n=   9  (MAE 0.0294, n=93)
-    h= 4:  top_n=   9  (MAE 0.0307, n=87)
-    h= 5:  top_n=   9  (MAE 0.0319, n=81)
-    h= 6:  top_n=   9  (MAE 0.0332, n=75)
-    h= 7:  top_n=   9  (MAE 0.0341, n=69)
-    h= 8:  top_n=   9  (MAE 0.0367, n=63)
-    h= 9:  top_n=  15  (MAE 0.0376, n=57)
-    h=10:  top_n=  15  (MAE 0.0395, n=52)
-    h=11:  top_n=   9  (MAE 0.0427, n=46)
-    h=12:  top_n=   9  (MAE 0.0373, n=40)
-    h=13:  top_n=  15  (MAE 0.0342, n=34)
-    h=14:  top_n=   9  (MAE 0.0379, n=28)
-    h=15:  top_n=   9  (MAE 0.0419, n=22)
-    h=16:  top_n=   9  (MAE 0.0486, n=16)
-    h=17:  top_n=   9  (MAE 0.0362, n=11)
-    h=18:  top_n=   9  (MAE 0.0297, n=8)
-    h=19:  top_n=   9  (MAE 0.0284, n=4)
+    h= 1:  top_n=  15  (MAE 0.0277, n=104)
+    h= 2:  top_n=  15  (MAE 0.0283, n=98)
+    h= 3:  top_n=  15  (MAE 0.0293, n=93)
+    h= 4:  top_n=  15  (MAE 0.0307, n=87)
+    h= 5:  top_n=  15  (MAE 0.0316, n=81)
+    h= 6:  top_n=  15  (MAE 0.0331, n=75)
+    h= 7:  top_n=  15  (MAE 0.0342, n=69)
+    h= 8:  top_n=  15  (MAE 0.0361, n=63)
+    h= 9:  top_n=  15  (MAE 0.0374, n=57)
+    h=10:  top_n=  15  (MAE 0.0394, n=52)
+    h=11:  top_n=  15  (MAE 0.0426, n=46)
+    h=12:  top_n=  15  (MAE 0.0378, n=40)
+    h=13:  top_n=  15  (MAE 0.0346, n=34)
+    h=14:  top_n=  15  (MAE 0.0384, n=28)
+    h=15:  top_n=   9  (MAE 0.0425, n=22)
+    h=16:  top_n=  60  (MAE 0.0487, n=16)
+    h=17:  top_n=  15  (MAE 0.0356, n=11)
+    h=18:  top_n=   9  (MAE 0.0298, n=8)
+    h=19:  top_n=  15  (MAE 0.0285, n=4)
 
   per-config decay:
-    top_n=   9: MAE@h0=0.0223  skill half-life=28.33 wks
-    top_n=  15: MAE@h0=0.0225  skill half-life=27.32 wks
-    top_n=  30: MAE@h0=0.0230  skill half-life=26.01 wks
-    top_n=  40: MAE@h0=0.0229  skill half-life=26.32 wks
-    top_n=  60: MAE@h0=0.0226  skill half-life=26.03 wks
-    top_n= all: MAE@h0=0.0228  skill half-life=26.4 wks
+    top_n=   9: MAE@h0=0.0223  skill half-life=28.08 wks
+    top_n=  15: MAE@h0=0.0226  skill half-life=27.62 wks
+    top_n=  30: MAE@h0=0.0228  skill half-life=26.33 wks
+    top_n=  40: MAE@h0=0.0228  skill half-life=26.11 wks
+    top_n=  60: MAE@h0=0.0226  skill half-life=25.83 wks
+    top_n= all: MAE@h0=0.0227  skill half-life=26.3 wks
 
 ##########################################################################
 ## WORLD_CHAMPIONSHIP
 ##########################################################################
 
   best feature count by horizon (lowest MAE):
-    h= 0:  top_n=  40  (MAE 0.0411, n=14)
-    h= 1:  top_n=  15  (MAE 0.0453, n=13)
-    h= 2:  top_n=  15  (MAE 0.0493, n=12)
+    h= 0:  top_n= all  (MAE 0.0417, n=14)
+    h= 1:  top_n=   9  (MAE 0.0456, n=13)
+    h= 2:  top_n=   9  (MAE 0.0495, n=12)
     h= 3:  top_n=  15  (MAE 0.0549, n=11)
-    h= 4:  top_n=  15  (MAE 0.0582, n=10)
-    h= 5:  top_n=  15  (MAE 0.0632, n=9)
-    h= 6:  top_n=  30  (MAE 0.0680, n=8)
-    h= 7:  top_n=  15  (MAE 0.0706, n=7)
-    h= 8:  top_n= all  (MAE 0.0798, n=6)
-    h= 9:  top_n=  30  (MAE 0.0890, n=5)
-    h=10:  top_n=  30  (MAE 0.0983, n=4)
-    h=11:  top_n=  30  (MAE 0.1125, n=3)
-    h=12:  top_n=   9  (MAE 0.1085, n=2)
-    h=13:  top_n=  30  (MAE 0.1113, n=1)
+    h= 4:  top_n=  15  (MAE 0.0581, n=10)
+    h= 5:  top_n=  15  (MAE 0.0633, n=9)
+    h= 6:  top_n=  40  (MAE 0.0681, n=8)
+    h= 7:  top_n=  30  (MAE 0.0709, n=7)
+    h= 8:  top_n= all  (MAE 0.0795, n=6)
+    h= 9:  top_n=  60  (MAE 0.0881, n=5)
+    h=10:  top_n=  60  (MAE 0.0983, n=4)
+    h=11:  top_n=  40  (MAE 0.1129, n=3)
+    h=12:  top_n=  30  (MAE 0.1083, n=2)
+    h=13:  top_n=   9  (MAE 0.1113, n=1)
 
   per-config decay:
-    top_n=   9: MAE@h0=0.0414  skill half-life=3.04 wks
-    top_n=  15: MAE@h0=0.0412  skill half-life=3.24 wks
-    top_n=  30: MAE@h0=0.0412  skill half-life=3.43 wks
-    top_n=  40: MAE@h0=0.0411  skill half-life=3.2 wks
-    top_n=  60: MAE@h0=0.0415  skill half-life=3.21 wks
-    top_n= all: MAE@h0=0.0415  skill half-life=3.25 wks
+    top_n=   9: MAE@h0=0.0418  skill half-life=3.13 wks
+    top_n=  15: MAE@h0=0.0422  skill half-life=3.08 wks
+    top_n=  30: MAE@h0=0.0417  skill half-life=2.94 wks
+    top_n=  40: MAE@h0=0.0420  skill half-life=3.1 wks
+    top_n=  60: MAE@h0=0.0419  skill half-life=2.82 wks
+    top_n= all: MAE@h0=0.0417  skill half-life=3.25 wks
