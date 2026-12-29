@@ -114,7 +114,7 @@ def normalize_contest(contest_key, year=YEAR):
         return None
 
     entry_index = None          # ordered EntryName list (first-seen order)
-    status_by_entry = {}
+    status_by_week = {}         # week_num -> {EntryName: "Alive"/"Eliminated"}
     week_maps = {}              # week_num -> {EntryName: "ABBR" or "ABBR1;ABBR2"}
 
     for path in files:
@@ -150,8 +150,11 @@ def normalize_contest(contest_key, year=YEAR):
         week_maps[week] = wk_map
 
         if 'Status' in df.columns:
-            for name, st in zip(entry_names, df['Status'].astype(str)):
-                status_by_entry[name] = st  # latest week's status wins
+            # Keep each week's status map separately; survival is taken from the
+            # LATEST week only (below). Accumulating "last-seen wins" across weeks
+            # wrongly kept entries alive once they dropped out of later exports.
+            status_by_week[week] = dict(
+                zip(entry_names, df['Status'].astype(str).str.strip()))
 
         if entry_index is None:
             entry_index = list(dict.fromkeys(entry_names))
@@ -169,7 +172,15 @@ def normalize_contest(contest_key, year=YEAR):
         return None
 
     out = pd.DataFrame({'EntryName': entry_index})
-    out['Status'] = out['EntryName'].map(status_by_entry).fillna('')
+    # Survival reflects ONLY the latest week's export: an entry alive there is
+    # alive, and anyone absent from it (dropped out in an earlier week, or a
+    # phantom key from earlier files) is Eliminated. This is what makes the
+    # Optimizer's surviving count match the raw file (e.g. 4, not 261).
+    if status_by_week:
+        latest_status = status_by_week[max(status_by_week)]
+        out['Status'] = out['EntryName'].map(latest_status).fillna('Eliminated')
+    else:
+        out['Status'] = ''   # no export carried a Status column
     for week in sorted(week_maps):
         out[f'Week_{week}'] = out['EntryName'].map(week_maps[week]).fillna('')
 
