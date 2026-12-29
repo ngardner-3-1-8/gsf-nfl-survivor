@@ -57,6 +57,10 @@ CONTESTS = {
         'label': 'Splash Big Splash',
         'col_tag': 'Big Splash',
         'picks_pattern': 'big-splash-pick-history/{year}_big_splash_picks.csv',
+        # Raw weekly Splash exports. The latest week's file is the authoritative
+        # source for the live surviving count (its 'Status' column), bypassing the
+        # de-duplicated canonical file whose EntryName key isn't unique.
+        'raw_picks_glob': 'big-splash-pick-history/Splash_Picks_-_The_Big_Splash_-_Week_*.csv',
         'historical_csv': 'contest-historical-data/BigSplash_historical_data.csv',
         'predicted_out': 'BigSplash_Predicted_pick_percent.csv',
         'proj_prefix': 'Big Splash',
@@ -68,6 +72,7 @@ CONTESTS = {
         'label': 'Splash Survivor World Championship',
         'col_tag': 'World Championship',
         'picks_pattern': 'splash-world-championship-pick-history/{year}_world_championship_picks.csv',
+        'raw_picks_glob': 'splash-world-championship-pick-history/Splash_Picks_-_The_Survivor_World_Championship_-_Week_*.csv',
         'historical_csv': 'contest-historical-data/WorldChampionship_historical_data.csv',
         'predicted_out': 'WorldChampionship_Predicted_pick_percent.csv',
         'proj_prefix': 'World Championship',
