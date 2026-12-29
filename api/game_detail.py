@@ -314,11 +314,19 @@ def build_game_detail(df, year, week, team, contest="circa"):
                 players = json.loads(raw)
             except (ValueError, TypeError):
                 players = []
+        impact = None
+        icol = f"{sd} Team Injury Impact"
+        if icol in row.index and _str(g(icol)) is not None:
+            try:
+                impact = json.loads(g(icol))
+            except (ValueError, TypeError):
+                impact = None
         return {
             "out_doubtful": int(_num(g(f"{sd} Team Injury Count")) or 0),
             "questionable": int(_num(g(f"{sd} Team Questionable Count")) or 0),
             "reserve": int(_num(g(f"{sd} Team Reserve Count")) or 0),
             "players": players,
+            "impact": impact,
         }
 
     team_inj = _team_injuries(side)
