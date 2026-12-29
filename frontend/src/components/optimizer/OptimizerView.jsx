@@ -95,6 +95,11 @@ export default function OptimizerView() {
           <div>
             <p className="text-gray-500 text-xs">Surviving Entries</p>
             <p className="text-white font-mono">{circaStats.surviving_entries?.toLocaleString() ?? '\u2014'}</p>
+            {circaStats.final_week != null ? (
+              <p className="text-amber-400 text-[10px] mt-0.5">Final · Week {circaStats.final_week}</p>
+            ) : circaStats.as_of_week != null ? (
+              <p className="text-gray-500 text-[10px] mt-0.5">as of Week {circaStats.as_of_week}</p>
+            ) : null}
           </div>
           <div>
             <p className="text-gray-500 text-xs">Entry Fee</p>
