@@ -25,6 +25,7 @@ Status weights: Out/IR/reserve = 1.0, Doubtful = 0.75, Questionable = 0.25.
 QBs are included (include_qb=True) and use the quality-aware over-replacement
 value; set include_qb=False if daily_2's starting_qb mechanism owns QBs instead.
 """
+import math
 import os
 
 import numpy as np
@@ -38,6 +39,16 @@ VAR_PER_EPA = 1.5
 VAR_CAP = 1.25
 UNIT_CAP = 0.09          # cap on the NON-QB stacked drop per unit (QB added on top)
 TRADE_FACTOR = 0.6       # lean a traded player's impact toward the prior
+PLAY_THRESH = 0.25       # snap-% above which a player counts as having played a week
+
+# Recency-decay of the injury/return adjustment, matched to the rating's own time
+# decay in daily_1 (exp(-0.00475 * days_ago)); expressed per week here. An injured
+# player's penalty is scaled by how much of the recency-weighted rating still
+# reflects games he PLAYED (so a long-term absence, already baked into the rating,
+# stops being re-subtracted); a just-returned player gets a symmetric BOOST for the
+# share the rating still reflects his absence, which likewise decays as he plays.
+DECAY_WEEK = 0.00475 * 7
+RETURN_MIN = 0.08        # ignore return-boosts below this absent-weight fraction
 
 
 def current_year():
@@ -65,7 +76,7 @@ def load_player_impact(impact_season):
 # Weights are renormalized over whichever seasons a player actually appears in,
 # so a one-season player (rookie / missed a full year) keeps his full impact
 # rather than being dampened toward zero by a flat multiplier.
-IMPACT_BLEND_WEIGHTS = (0.75, 0.25)   # (latest season, season before it)
+IMPACT_BLEND_WEIGHTS = (0.667, 0.333)   # (latest season, season before it)
 
 
 def load_player_impact_blended(latest_season, weights=IMPACT_BLEND_WEIGHTS):
@@ -96,7 +107,14 @@ def load_player_impact_blended(latest_season, weights=IMPACT_BLEND_WEIGHTS):
     return blended
 
 
-def build_snap_share(year):
+_SNAP_DF_CACHE = {}
+
+
+def _snap_df(year):
+    """Weekly snap counts for the season, gsis-mapped, with a per-row max snap %.
+    Cached — build_snap_share and _availability both read it."""
+    if year in _SNAP_DF_CACHE:
+        return _SNAP_DF_CACHE[year]
     import nflreadpy as nfl
     sc = nfl.load_snap_counts(seasons=[year]).to_pandas()
     players = nfl.load_players().to_pandas()
@@ -108,15 +126,56 @@ def build_snap_share(year):
     sc["gsis_id"] = sc.apply(
         lambda r: pfr_to_gsis.get(r.get("pfr_player_id")) or name_to_gsis.get(r.get("player")), axis=1)
     sc = sc.dropna(subset=["gsis_id"])
+    sc["gsis_id"] = sc["gsis_id"].astype(str)
+    pct_cols = [c for c in ("offense_pct", "defense_pct", "st_pct") if c in sc.columns]
+    sc["_maxpct"] = sc[pct_cols].max(axis=1) if pct_cols else 0.0
+    _SNAP_DF_CACHE[year] = sc
+    return sc
+
+
+def build_snap_share(year):
+    sc = _snap_df(year)
     out = {}
     for gid, grp in sc.groupby("gsis_id"):
         rec = {}
         for phase, col in (("offense", "offense_pct"), ("defense", "defense_pct"), ("special", "st_pct")):
             if col in grp.columns:
-                vals = grp[col][grp[col] > 0.25]
+                vals = grp[col][grp[col] > PLAY_THRESH]
                 rec[phase] = float(vals.quantile(0.75)) if len(vals) else 0.0
         out[str(gid)] = rec
     return out
+
+
+def _availability(year):
+    """(played, team_weeks): played = {gsis_id: set(weeks with real snaps)};
+    team_weeks = {team: set(weeks the team appears in snap data)}. Used to decay a
+    player's injury/return impact by how much of the recency-weighted rating window
+    already reflects his absence (or, for a returner, still reflects it)."""
+    sc = _snap_df(year)
+    team_col = next((c for c in ("team", "recent_team") if c in sc.columns), None)
+    played = (sc[sc["_maxpct"] > PLAY_THRESH]
+              .groupby("gsis_id")["week"].apply(lambda s: set(int(w) for w in s)).to_dict())
+    team_weeks = ({} if not team_col else
+                  sc.dropna(subset=[team_col])
+                    .groupby(team_col)["week"].apply(lambda s: set(int(w) for w in s)).to_dict())
+    return played, team_weeks
+
+
+def _presence(played_weeks, team_weeks, ref_week):
+    """Fraction of the rating's recency-decayed weight (over the team's games
+    before ref_week) that comes from games the player actually played. ~1.0 when
+    freshly injured (rating still 'with' him), →0 the longer he's been out (rating
+    has absorbed the absence). None when there's no prior-game history to judge."""
+    weeks = [w for w in team_weeks if w < ref_week]
+    if not weeks:
+        return None
+    num = den = 0.0
+    for w in weeks:
+        wt = math.exp(-DECAY_WEEK * (ref_week - w))
+        den += wt
+        if w in played_weeks:
+            num += wt
+    return (num / den) if den else None
 
 
 def _rosters(year):
@@ -168,49 +227,122 @@ def build_injury_index(year=None, include_qb=True):
     snap = build_snap_share(year)
     current_team, reserve = _rosters(year)
     entries = _entries(year, reserve)
+    played, team_weeks = _availability(year)
+
+    # Teams and weeks to evaluate. Weeks come from the injury report, plus each
+    # team's next (upcoming) week so a returner shows up even before that week's
+    # report posts.
+    teams = set(team_weeks) | {t for (_, t) in entries}
+    eval_weeks = {wk for (wk, _) in entries}
+    for ws in team_weeks.values():
+        if ws:
+            eval_weeks.add(max(ws) + 1)
+    eval_weeks = sorted(w for w in eval_weeks if w)
+
+    # Return candidates per team: impact players currently on the team who have
+    # missed at least one of the team's games (i.e. have an absence to re-credit).
+    cand_by_team = {}
+    for gid, imp in impact.items():
+        if imp["phase"] == "special":
+            continue
+        if imp["position"] == "QB" and not include_qb:
+            continue
+        t = current_team.get(str(gid), imp.get("team"))
+        if not t:
+            continue
+        tw = team_weeks.get(t, set())
+        if tw and (tw - played.get(str(gid), set())):
+            cand_by_team.setdefault(t, []).append(str(gid))
 
     index = {}
-    for (wk, team), players in entries.items():
-        off_qb = off_nonqb = def_drop = 0.0
-        detail = []
-        for gid, status in players.items():
-            imp = impact.get(str(gid))
-            if imp is None:
-                continue
-            is_qb = imp["position"] == "QB"
-            if is_qb and not include_qb:
-                continue
-            phase = imp["phase"]
-            if phase == "special":
-                continue
-            share = 1.0 if is_qb else snap.get(str(gid), {}).get(phase, 0.0)
-            if share <= 0:
-                continue
-            w = STATUS_WEIGHT.get(status, 0.0)
-            # Traded: player's current team differs from his prior-season team.
-            traded = current_team.get(str(gid)) not in (None, imp.get("team"))
-            tf = TRADE_FACTOR if traded else 1.0
-            drop = imp["impact"] * share * w * tf
-            if phase == "offense":
-                if is_qb:
-                    off_qb += drop
+    for wk in eval_weeks:
+        for team in teams:
+            out_players = entries.get((wk, team), {})
+            off_qb = off_nonqb = def_nonqb = 0.0
+            detail = []
+
+            # ---- OUT players: penalty, decayed by how much of the recency-
+            #      weighted rating still reflects games they PLAYED ----
+            for gid, status in out_players.items():
+                imp = impact.get(str(gid))
+                if imp is None:
+                    continue
+                is_qb = imp["position"] == "QB"
+                if is_qb and not include_qb:
+                    continue
+                phase = imp["phase"]
+                if phase == "special":
+                    continue
+                share = 1.0 if is_qb else snap.get(str(gid), {}).get(phase, 0.0)
+                if share <= 0:
+                    continue
+                w = STATUS_WEIGHT.get(status, 0.0)
+                traded = current_team.get(str(gid)) not in (None, imp.get("team"))
+                tf = TRADE_FACTOR if traded else 1.0
+                wp = _presence(played.get(str(gid), set()), team_weeks.get(team, set()), wk)
+                decay = 1.0 if wp is None else wp       # share of rating still 'with' him
+                drop = imp["impact"] * share * w * tf * decay
+                if drop == 0:
+                    continue
+                if phase == "offense":
+                    off_qb += drop if is_qb else 0.0
+                    off_nonqb += 0.0 if is_qb else drop
                 else:
-                    off_nonqb += drop
-            else:
-                def_drop += drop
-            detail.append({"gsis_id": gid, "status": status, "position": imp["position"],
-                           "phase": phase, "snap_share": round(share, 3),
-                           "traded": traded, "epa_drop": round(drop, 4)})
-        if not detail:
-            continue
-        off_drop = min(off_nonqb, UNIT_CAP) + off_qb      # QB uncapped
-        def_drop = min(def_drop, UNIT_CAP)
-        index[(wk, team)] = {
-            "offense": round(off_drop, 4), "defense": round(def_drop, 4),
-            "off_var": round(min(VAR_CAP, 1 + VAR_PER_EPA * off_drop), 3),
-            "def_var": round(min(VAR_CAP, 1 + VAR_PER_EPA * def_drop), 3),
-            "detail": detail,
-        }
+                    def_nonqb += drop
+                detail.append({"gsis_id": gid, "status": status, "position": imp["position"],
+                               "phase": phase, "snap_share": round(share, 3), "traded": traded,
+                               "kind": "out", "decay": round(decay, 3), "epa_drop": round(drop, 4)})
+
+            # ---- RETURNERS: boost (negative drop) for a player back in the lineup
+            #      whose recent absence the rating still carries; decays as he plays ----
+            for gid in cand_by_team.get(team, []):
+                if gid in out_players:
+                    continue                             # still out this week
+                imp = impact[gid]
+                if imp["impact"] <= 0:
+                    continue                             # only credit genuine positive contributors
+                is_qb = imp["position"] == "QB"
+                phase = imp["phase"]
+                share = 1.0 if is_qb else snap.get(gid, {}).get(phase, 0.0)
+                if share <= 0:
+                    continue
+                prior = [w for w in team_weeks.get(team, set()) if w < wk]
+                if not prior or max(prior) not in played.get(gid, set()):
+                    continue                             # hasn't actually played the latest game
+                wp = _presence(played.get(gid, set()), team_weeks.get(team, set()), wk)
+                if wp is None:
+                    continue
+                w_absent = 1.0 - wp
+                if w_absent <= RETURN_MIN:
+                    continue
+                traded = current_team.get(gid) not in (None, imp.get("team"))
+                tf = TRADE_FACTOR if traded else 1.0
+                boost = imp["impact"] * share * tf * w_absent
+                if boost == 0:
+                    continue
+                if phase == "offense":
+                    off_qb -= boost if is_qb else 0.0
+                    off_nonqb -= 0.0 if is_qb else boost
+                else:
+                    def_nonqb -= boost
+                detail.append({"gsis_id": gid, "status": "Returned", "position": imp["position"],
+                               "phase": phase, "snap_share": round(share, 3), "traded": traded,
+                               "kind": "return", "decay": round(w_absent, 3),
+                               "epa_drop": round(-boost, 4)})
+
+            if not detail:
+                continue
+            # Cap the stacked NON-QB adjustment symmetrically (returns can net
+            # negative); QB added on top, uncapped.
+            off_nonqb_c = max(-UNIT_CAP, min(off_nonqb, UNIT_CAP))
+            def_drop = max(-UNIT_CAP, min(def_nonqb, UNIT_CAP))
+            off_drop = off_nonqb_c + off_qb
+            index[(wk, team)] = {
+                "offense": round(off_drop, 4), "defense": round(def_drop, 4),
+                "off_var": round(min(VAR_CAP, 1 + VAR_PER_EPA * abs(off_drop)), 3),
+                "def_var": round(min(VAR_CAP, 1 + VAR_PER_EPA * abs(def_drop)), 3),
+                "detail": detail,
+            }
     return index
 
 
