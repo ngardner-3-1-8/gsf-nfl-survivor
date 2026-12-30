@@ -566,6 +566,35 @@ def enrich_df(df, year, api_key, do_weather=True):
     except Exception as e:
         print(f"  [injury-impact] unavailable ({e}) — skipping quantified impact.")
         impact_index, impact_names = {}, {}
+
+    # Playoff clinch/seed status + late-season motivation, per team-week.
+    try:
+        import playoff_standings as _ps
+        import motivation as _mot
+        _mot_index = _mot.get_motivation_index(year)
+        _ps_ok = True
+        print("  [playoff] clinch/seed + motivation enabled.")
+    except Exception as e:
+        print(f"  [playoff] unavailable ({e}) — skipping playoff status.")
+        _ps_ok, _mot_index = False, {}
+
+    def _playoff_payload(abbr, week):
+        if not _ps_ok:
+            return None
+        try:
+            cl = _ps.clinch_status(year, through_week=int(week) - 1).get(abbr)
+            if not cl:
+                return None
+            m = _mot.lookup(_mot_index, int(week), abbr)
+            return {
+                "seed": cl["seed"] if cl["seed"] and cl["seed"] <= 7 else None,
+                "clinched_division": cl["clinched_division"], "clinched_berth": cl["clinched_berth"],
+                "clinched_bye": cl["clinched_bye"], "eliminated": cl["eliminated"],
+                "seed_locked": cl["seed_locked"],
+                "motivation_pts": m["net_pts"], "motivation_reason": m["reason"],
+            }
+        except Exception:
+            return None
     # Going forward: capture opening lines from the current posted line (free).
     # The paid historical fetch (build_opening_lines) is used only by the one-time
     # backfill of past seasons.
@@ -578,6 +607,7 @@ def enrich_df(df, year, api_key, do_weather=True):
         "Away Team Questionable Count", "Home Team Questionable Count",
         "Away Team Reserve Count", "Home Team Reserve Count",
         "Away Team Injury Impact", "Home Team Injury Impact",
+        "Away Team Playoff Status", "Home Team Playoff Status",
         "Opening Home Spread", "Opening Total",
         "Opening Home Moneyline", "Opening Away Moneyline",
         "Forecast Temperature", "Forecast Wind", "Forecast Precipitation",
@@ -629,6 +659,14 @@ def enrich_df(df, year, api_key, do_weather=True):
             df.at[i, "Away Team Injury Impact"] = json.dumps(ai)
         if hi is not None:
             df.at[i, "Home Team Injury Impact"] = json.dumps(hi)
+
+        # Playoff clinch/seed + motivation status, per team.
+        ap = _playoff_payload(away_abbr, week)
+        hp = _playoff_payload(home_abbr, week)
+        if ap is not None:
+            df.at[i, "Away Team Playoff Status"] = json.dumps(ap)
+        if hp is not None:
+            df.at[i, "Home Team Playoff Status"] = json.dumps(hp)
 
         # Overtime + primetime (from the schedule index, keyed by Game ID)
         sc = sched_index.get(str(row.get("Game ID")))
