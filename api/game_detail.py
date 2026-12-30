@@ -336,6 +336,18 @@ def build_game_detail(df, year, week, team, contest="circa"):
         "opponent": _team_injuries(oside),
     }
 
+    def _team_playoff(sd):
+        col = f"{sd} Team Playoff Status"
+        if col not in row.index or _str(g(col)) is None:
+            return None
+        try:
+            return json.loads(g(col))
+        except (ValueError, TypeError):
+            return None
+
+    _tp, _op = _team_playoff(side), _team_playoff(oside)
+    playoff = None if (_tp is None and _op is None) else {"team": _tp, "opponent": _op}
+
     # ── Historical situational splits (Phase 3). Map this game's facts to the
     #    canonical buckets and look up league-wide + team records. ──
     gid = str(g("Game ID")).split("_")
@@ -389,6 +401,7 @@ def build_game_detail(df, year, week, team, contest="circa"):
         "situational": situational,
         "weather": weather,
         "injuries": injuries,
+        "playoff": playoff,
         "historical_splits": historical,
         "historical_meta": historical_meta,
         "qb_weather": qb_weather_block,
