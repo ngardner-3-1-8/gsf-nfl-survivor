@@ -590,6 +590,20 @@ function GameDetailPanel({ team, week, year, contest, onOpenOpponent, onClose, c
                   </div>
                 )}
               </Section>
+
+              {/* Inverse: this team's record vs an opponent in its spot */}
+              {d.historical_vs && (d.historical_vs[range] || []).length > 0 && (
+                <Section title={`${d.team} vs Opponent's Spot`}>
+                  <div className="flex flex-col gap-3">
+                    {d.historical_vs[range].map((b) => (
+                      <SplitBlock key={b.key} block={b} team={d.team} />
+                    ))}
+                    <p className="text-[10px] text-gray-600 italic">
+                      How {d.team} has fared when the opponent was in each spot.
+                    </p>
+                  </div>
+                </Section>
+              )}
             </>
           )}
       </div>
