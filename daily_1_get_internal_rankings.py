@@ -395,6 +395,11 @@ def loop_through_rankings(date):
         
         pbp['days_ago'] = (current_date - pbp['game_date']).dt.days
         pbp['weight'] = np.exp(-DECAY_RATE * pbp['days_ago'])
+        try:
+            import game_reliability as _grel
+            pbp['weight'] = pbp['weight'] * _grel.reliability_series(pbp)
+        except Exception as _grel_e:
+            print(f"   ⚠️  rating rest-game downweight skipped ({_grel_e})")
     
         # 4. Map Games to QBs
         pass_plays = pbp[pbp['play_type'] == 'pass']
@@ -776,6 +781,11 @@ def loop_through_rankings(date):
         
         pbp['days_ago'] = (current_date - pbp['game_date']).dt.days
         pbp['weight'] = np.exp(-DECAY_RATE * pbp['days_ago'])
+        try:
+            import game_reliability as _grel
+            pbp['weight'] = pbp['weight'] * _grel.reliability_series(pbp)
+        except Exception as _grel_e:
+            print(f"   ⚠️  rating rest-game downweight skipped ({_grel_e})")
     
         # 4. Build Schedule & Metrics
         # We aggregate by game first
@@ -1021,6 +1031,11 @@ def loop_through_rankings(date):
         # Weights
         pbp['days_ago'] = (current_date - pbp['game_date']).dt.days
         pbp['weight'] = np.exp(-DECAY_RATE * pbp['days_ago'])
+        try:
+            import game_reliability as _grel
+            pbp['weight'] = pbp['weight'] * _grel.reliability_series(pbp)
+        except Exception as _grel_e:
+            print(f"   ⚠️  rating rest-game downweight skipped ({_grel_e})")
     
         # 4. Game Aggregation
         game_stats = pbp.groupby(['game_id', 'posteam', 'defteam', 'home_team', 'game_date']).agg(
