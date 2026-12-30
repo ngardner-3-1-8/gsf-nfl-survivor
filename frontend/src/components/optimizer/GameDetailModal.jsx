@@ -192,6 +192,35 @@ function InjuryList({ label, data }) {
   )
 }
 
+function playoffLabel(p) {
+  if (p.clinched_bye) return { text: 'Clinched #1 seed / bye', tone: 'text-amber-400' }
+  if (p.clinched_division) return { text: 'Clinched division', tone: 'text-emerald-400' }
+  if (p.clinched_berth) return { text: 'Clinched berth', tone: 'text-emerald-400' }
+  if (p.eliminated) return { text: 'Eliminated', tone: 'text-red-400' }
+  if (p.seed_locked) return { text: 'Seed locked', tone: 'text-sky-400' }
+  if (p.seed) return { text: 'In playoff position', tone: 'text-gray-300' }
+  return { text: 'In the hunt', tone: 'text-gray-500' }
+}
+
+function PlayoffStatus({ label, p }) {
+  if (!p) return null
+  const s = playoffLabel(p)
+  return (
+    <div className="flex items-center justify-between text-xs gap-2">
+      <span className="text-gray-300 flex-shrink-0">{label}</span>
+      <span className="flex items-center gap-2 flex-wrap justify-end">
+        {p.seed ? <span className="text-gray-400 font-mono">#{p.seed}</span> : null}
+        <span className={s.tone}>{s.text}</span>
+        {p.motivation_reason ? (
+          <span className={p.motivation_pts > 0 ? 'text-red-400' : 'text-emerald-400'} title={p.motivation_reason}>
+            {fmtPts(p.motivation_pts)} pts
+          </span>
+        ) : null}
+      </span>
+    </div>
+  )
+}
+
 // One historical-record cell: "12-8 · 60%" (pct tinted when meaningful).
 function Rec({ w, l, pct }) {
   if (w == null) return <span className="text-gray-600">—</span>
@@ -508,6 +537,16 @@ function GameDetailPanel({ team, week, year, contest, onOpenOpponent, onClose, c
                   </div>
                 )}
               </Section>
+
+              {/* Playoff picture + late-season motivation */}
+              {d.playoff && (
+                <Section title="Playoff Picture">
+                  <div className="flex flex-col gap-1.5">
+                    <PlayoffStatus label={d.team} p={d.playoff.team} />
+                    <PlayoffStatus label={d.opponent} p={d.playoff.opponent} />
+                  </div>
+                </Section>
+              )}
 
               {/* Historical situational splits */}
               <Section title="Historical Situational Record">
