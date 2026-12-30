@@ -101,20 +101,28 @@ def process_season(df, scopes, season):
         if _result_for(row, True) is None:
             continue   # unplayed game
         home_name, away_name = str(row.get("Home Team")), str(row.get("Away Team"))
+        # Compute both perspectives first, so each team can also be tallied under
+        # the OPPONENT's situation buckets (the inverse / "vs" records).
+        persp = {}
         for team, is_home, opp, tname, oname in (
                 (away, False, home, away_name, home_name),
                 (home, True, away, home_name, away_name)):
             ctx = derive_game_context(df, sched, row, team, is_home, opp, tname, oname)
             ats, tot, su = _outcomes(row, tname, is_home, oname)
-            if ats is None and tot is None and su is None:
+            persp[is_home] = {"team": team, "buckets": active_buckets(ctx),
+                              "ats": ats, "tot": tot, "su": su}
+
+        for is_home, P in persp.items():
+            if P["ats"] is None and P["tot"] is None and P["su"] is None:
                 continue
-            for bucket in active_buckets(ctx):
-                for scope in ("ALL", team):
-                    # scopes[scope][bucket][season] -> record (per-season so the
-                    # card can aggregate any time window).
+            opp_buckets = persp[not is_home]["buckets"]
+            # own-situation buckets, plus the opponent's buckets as "vs_<bucket>"
+            # (this team's record when the opponent was in that spot).
+            for bucket in list(P["buckets"]) + [f"vs_{b}" for b in opp_buckets]:
+                for scope in ("ALL", P["team"]):
                     rec = (scopes.setdefault(scope, {}).setdefault(bucket, {})
                            .setdefault(skey, empty_record()))
-                    add_outcome(rec, ats, tot, su)
+                    add_outcome(rec, P["ats"], P["tot"], P["su"])
 
 
 def main():
