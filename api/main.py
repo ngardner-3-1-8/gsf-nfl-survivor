@@ -2038,8 +2038,10 @@ def get_betting_history(year: int = Query(None)):
         MP_WL_COLS = ["MP Spread Win/Loss", "MP Moneyline Win/Loss"]
         MP_PL_COLS = ["MP Spread P/L", "MP Moneyline P/L"]
 
-        # Build per-year summaries
+        # Build per-year (and per-year-per-week) summaries
         year_summaries = {}
+        year_week_summaries = {}       # {year: {week: summary}}
+        weeks_by_year = {}             # {year: [weeks present]}
         combined_df = pd.DataFrame()
         for y in years_to_load:
             ydf = load_year_data(y)
@@ -2053,6 +2055,23 @@ def get_betting_history(year: int = Query(None)):
                     if col in ydf.columns:
                         ydf[col] = 0.0
             year_summaries[str(y)] = summarize(ydf)
+            # Per-week summaries so the tab can filter finer than a season. Uses
+            # the NFL week so holiday/Circa shifts don't split a week.
+            wcol = ("NFL Week" if "NFL Week" in ydf.columns else
+                    ("Week_x" if "Week_x" in ydf.columns else
+                     ("Week" if "Week" in ydf.columns else None)))
+            if wcol:
+                wk_map, wks = {}, []
+                for wk_val, wdf in ydf.groupby(wcol):
+                    try:
+                        wk_int = int(wk_val)
+                    except (TypeError, ValueError):
+                        continue
+                    wk_map[str(wk_int)] = summarize(wdf)
+                    wks.append(wk_int)
+                if wk_map:
+                    year_week_summaries[str(y)] = wk_map
+                    weeks_by_year[str(y)] = sorted(wks)
             combined_df = pd.concat([combined_df, ydf], ignore_index=True)
 
         # Combined total across all years
@@ -2061,6 +2080,8 @@ def get_betting_history(year: int = Query(None)):
         return JSONResponse(content=sanitize({
             "available_years": sorted(years_to_load, reverse=True),
             "by_year": year_summaries,
+            "by_year_week": year_week_summaries,
+            "weeks_by_year": weeks_by_year,
             "total": total_summary,
         }))
 
