@@ -382,7 +382,7 @@ function downloadCsv(rows, filename) {
   URL.revokeObjectURL(url)
 }
 
-function AllBetsView({ activeYear }) {
+function AllBetsView({ activeYear, activeWeek }) {
   const [rows, setRows] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -404,6 +404,7 @@ function AllBetsView({ activeYear }) {
     const edgeMin = minEdge === '' ? null : Number(minEdge)
     return rows.filter(r => {
       if (activeYear !== 'total' && String(r.year) !== String(activeYear)) return false
+      if (activeWeek && activeWeek !== 'all' && String(r.week) !== String(activeWeek)) return false
       if (market !== 'All' && r.market !== market) return false
       if (tier !== 'All' && (tier === 'Untiered' ? r.tier != null : r.tier !== tier)) return false
       if (edgeMin != null && !(Number(r.edge) >= edgeMin)) return false
@@ -419,7 +420,7 @@ function AllBetsView({ activeYear }) {
       }
       return true
     })
-  }, [rows, activeYear, model, market, tier, minEdge])
+  }, [rows, activeYear, activeWeek, model, market, tier, minEdge])
 
   // Aggregate performance for the current filter selection.
   const stats = useMemo(() => {
@@ -476,7 +477,8 @@ function AllBetsView({ activeYear }) {
   )
 
   const yearLabel = activeYear === 'total' ? 'all' : activeYear
-  const fname = `bets_${yearLabel}${model !== 'All' ? '_' + model.replace(/\+/g, '-') : ''}` +
+  const weekLabel = (activeWeek && activeWeek !== 'all') ? `_wk${activeWeek}` : ''
+  const fname = `bets_${yearLabel}${weekLabel}${model !== 'All' ? '_' + model.replace(/\+/g, '-') : ''}` +
                 `${market !== 'All' ? '_' + market : ''}${tier !== 'All' ? '_' + tier : ''}.csv`
 
   return (
@@ -506,6 +508,7 @@ function AllBetsView({ activeYear }) {
           <span className="text-xs text-gray-500">
             {filtered.length} bet{filtered.length === 1 ? '' : 's'}
             {activeYear === 'total' ? ' (all years)' : ` · ${activeYear}`}
+            {activeWeek && activeWeek !== 'all' ? ` · Wk ${activeWeek}` : ''}
           </span>
           <button
             onClick={() => downloadCsv(filtered, fname)}
@@ -627,6 +630,7 @@ export default function BetHistoryView() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [activeYear, setActiveYear] = useState('total')
+  const [activeWeek, setActiveWeek] = useState('all')
   const [view, setView] = useState('by_tier') // 'by_tier' | 'by_bet_type'
   const [edgePerf, setEdgePerf] = useState(null)
   const [detail, setDetail] = useState(null)
@@ -647,12 +651,16 @@ export default function BetHistoryView() {
     fetchBettingHistoryDetail().then(d => setDetail(d.bets || [])).catch(() => setDetail([]))
   }, [])
 
+  // Week filter only applies within a specific season; reset it when the year changes.
+  useEffect(() => { setActiveWeek('all') }, [activeYear])
+
   // Kelly performance for the headline tiles, from the actual Kelly stakes.
   const kellyStats = useMemo(() => {
     if (!detail) return null
     let w = 0, l = 0, p = 0, wager = 0, pl = 0
     for (const r of detail) {
       if (activeYear !== 'total' && String(r.year) !== String(activeYear)) continue
+      if (activeWeek !== 'all' && String(r.week) !== String(activeWeek)) continue
       if (r.kelly_pl == null) continue   // only settled Kelly (MC) bets carry this
       if (r.result === 'Win') w++
       else if (r.result === 'Loss') l++
@@ -666,7 +674,7 @@ export default function BetHistoryView() {
       winPct: settled ? (w / settled) * 100 : null,
       pl, wager, roi: wager > 0 ? (pl / wager) * 100 : null,
     }
-  }, [detail, activeYear])
+  }, [detail, activeYear, activeWeek])
 
   if (loading) return (
     <div className="flex items-center justify-center h-64 gap-3">
@@ -683,9 +691,12 @@ export default function BetHistoryView() {
   )
 
   const years = data?.available_years || []
+  const weeksForYear = (activeYear !== 'total' && data?.weeks_by_year?.[activeYear]) || []
   const currentSummary = activeYear === 'total'
     ? data?.total
-    : data?.by_year?.[activeYear]
+    : (activeWeek !== 'all' && data?.by_year_week?.[activeYear]?.[activeWeek])
+      ? data.by_year_week[activeYear][activeWeek]
+      : data?.by_year?.[activeYear]
 
   return (
     <div className="flex flex-col gap-4">
@@ -754,10 +765,34 @@ export default function BetHistoryView() {
         </div>
       </div>
 
+      {/* Week selector — within a specific season only */}
+      {activeYear !== 'total' && weeksForYear.length > 0 && (
+        <div className="bg-gray-900 border border-gray-800 rounded-2xl px-4 py-3 flex items-center gap-2 flex-wrap">
+          <span className="text-xs text-gray-500 w-14">Week</span>
+          <button
+            onClick={() => setActiveWeek('all')}
+            className={`text-xs px-2.5 py-1 rounded-lg border transition-colors font-medium ${
+              activeWeek === 'all' ? 'bg-green-600 text-white border-green-600'
+                                   : 'border-gray-700 text-gray-400 hover:text-white'}`}
+          >All Weeks</button>
+          {weeksForYear.map(w => (
+            <button
+              key={w}
+              onClick={() => setActiveWeek(String(w))}
+              className={`text-xs px-2.5 py-1 rounded-lg border transition-colors font-medium ${
+                activeWeek === String(w) ? 'bg-green-600 text-white border-green-600'
+                                         : 'border-gray-700 text-gray-400 hover:text-white'}`}
+            >{w}</button>
+          ))}
+        </div>
+      )}
+
       {/* Header */}
       <div className="flex items-center justify-between flex-wrap gap-2">
         <p className="text-white font-semibold text-sm">
-          {activeYear === 'total' ? 'All-Time Performance' : `${activeYear} Season Performance`}
+          {activeYear === 'total' ? 'All-Time Performance'
+            : activeWeek === 'all' ? `${activeYear} Season Performance`
+            : `${activeYear} · Week ${activeWeek}`}
         </p>
         <p className="text-xs text-gray-500">
           {view === 'by_tier'
@@ -770,7 +805,7 @@ export default function BetHistoryView() {
 
       {/* Content */}
       {view === 'all_bets' ? (
-        <AllBetsView activeYear={activeYear} />
+        <AllBetsView activeYear={activeYear} activeWeek={activeWeek} />
       ) : (
         <>
           {kellyStats && (
@@ -809,8 +844,14 @@ export default function BetHistoryView() {
             <ByBetTypeTable summary={currentSummary} />
           )}
 
-          {/* Model-agreement combos — respects the selected year */}
-          <ByAgreementTable edgePerf={edgePerf} activeYear={activeYear} />
+          {/* Model-agreement combos — season-level only (no per-week source) */}
+          {activeWeek === 'all'
+            ? <ByAgreementTable edgePerf={edgePerf} activeYear={activeYear} />
+            : (
+              <p className="text-[11px] text-gray-600 italic px-1">
+                Model-agreement combos are season-level and aren’t split by week.
+              </p>
+            )}
         </>
       )}
 
