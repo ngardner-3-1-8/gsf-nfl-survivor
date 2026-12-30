@@ -363,6 +363,17 @@ def build_game_detail(df, year, week, team, contest="circa"):
     # Records for every time window, so the card's toggle switches instantly.
     historical = ({rk: hs.lookup(splits, active, team_abbr, hs.season_set(current_season, rk))
                    for rk in hs.RANGES} if splits else None)
+    # Inverse: how THIS team fares when the OPPONENT is in its situational spot.
+    # Derive the opponent's context (team/opp swapped) and look the team up under
+    # the "vs_<bucket>" keys the builder stored.
+    historical_vs = None
+    if splits:
+        opp_ctx = hs.derive_game_context(df, sched, row, opp_abbr, not is_home,
+                                         team_abbr, opp, team)
+        vs_active = [f"vs_{b}" for b in hs.active_buckets(opp_ctx)]
+        historical_vs = {rk: hs.lookup(splits, vs_active, team_abbr,
+                                       hs.season_set(current_season, rk))
+                         for rk in hs.RANGES}
     historical_meta = None
     if splits:
         historical_meta = dict(splits.get("meta") or {})
@@ -403,6 +414,7 @@ def build_game_detail(df, year, week, team, contest="circa"):
         "injuries": injuries,
         "playoff": playoff,
         "historical_splits": historical,
+        "historical_vs": historical_vs,
         "historical_meta": historical_meta,
         "qb_weather": qb_weather_block,
     }
