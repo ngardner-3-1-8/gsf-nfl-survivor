@@ -306,7 +306,7 @@ def _seeds_map(rec, meta, universe):
     return seeds
 
 
-def clinch_status(year, through_week=None):
+def clinch_status(year, through_week=None, fast=False):
     """Per-team clinch/elimination flags based on games through `through_week`.
 
     Exact (incl. seed_locked) when few games remain — a bounded brute force over
@@ -318,7 +318,7 @@ def clinch_status(year, through_week=None):
     Returns {team: {seed, clinched_division, clinched_berth, clinched_bye,
     eliminated, seed_locked, basis}}.
     """
-    key = (year, through_week)
+    key = (year, through_week, fast)
     if key in _CLINCH_CACHE:
         return _CLINCH_CACHE[key]
 
@@ -338,7 +338,7 @@ def clinch_status(year, through_week=None):
                "clinched_bye": False, "eliminated": False, "seed_locked": False,
                "basis": None} for t in universe}
 
-    if remaining and len(remaining) <= CLINCH_MAX_REMAINING:
+    if (not fast) and remaining and len(remaining) <= CLINCH_MAX_REMAINING:
         # Exact: enumerate win/loss for each remaining game (ties omitted — rare,
         # don't change clinch conclusions).
         seeds_seen = {t: set() for t in universe}
