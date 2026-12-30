@@ -1148,8 +1148,8 @@ def loop_through_simulations(date_str):
             + np.where(df['Home Team 4 games in 17 days'] == 'Yes', FOUR_IN_SEVENTEEN_PENALTY, 0) # NEW 4-in-17 Penalty
             + np.where((df['Away Team'].map(_ATTR[0])) != df['Home Team'].map(_ATTR[0]), df['Home Team'].map(_ATTR[9]), 0)
         )
-
-		        # 4b. NEW: Non-QB injury adjustment to the Adjusted GSF Current Rank.
+        
+        # 4b. NEW: Non-QB injury adjustment to the Adjusted GSF Current Rank.
         # Injury unit drops are EPA/play; multiply by league-average plays/game to
         # express them on the GSF point scale (~±8.6), then subtract from the team's
         # rank (lower rank = less favored). QBs are excluded here — the QB starter
@@ -1172,13 +1172,24 @@ def loop_through_simulations(date_str):
             }
             _iidx = _inj.get_injury_index(target_year, include_qb=False)
             _pace = _inj.get_team_pace(target_year)   # {ABBR:{'offense':ppg,'defense':ppg}}, cached
+            # Late-season motivation / rest-starters (points already on the GSF
+            # scale). Guarded independently so a failure here doesn't drop injuries.
+            try:
+                import motivation as _mot
+                _midx = _mot.get_motivation_index(target_year)
+            except Exception as _me:
+                print(f"   ⚠️  motivation adjustment unavailable ({_me})")
+                _mot, _midx = None, {}
 
             def _inj_pts(team_full, wk):
                 try:
                     abbr = _NMAP.get(team_full, team_full)
                     rec = _inj.lookup(_iidx, int(wk), abbr)
                     p = _pace.get(abbr, {"offense": 63.0, "defense": 63.0})
-                    return rec["offense"] * p["offense"] + rec["defense"] * p["defense"]
+                    pts = rec["offense"] * p["offense"] + rec["defense"] * p["defense"]
+                    if _mot is not None:                 # motivation net_pts already in points
+                        pts += _mot.lookup(_midx, int(wk), abbr)["net_pts"]
+                    return pts
                 except Exception:
                     return 0.0
 
@@ -1195,7 +1206,7 @@ def loop_through_simulations(date_str):
                       f"(non-QB, team pace)")
         except Exception as _e:
             print(f"   ⚠️  GSF injury adjustment skipped ({_e})")
-        
+
         # 5. NEW: Divisional Game Compression
         # If it's a divisional game, reduce the absolute difference between the teams' ranks by 15%
         divisional_mask = df['Divisional Matchup?'] == 1
@@ -1835,15 +1846,10 @@ def loop_through_simulations(date_str):
         Prefers the hand-maintained starting_qb_injuries_{year}.py module when it
         exists; otherwise derives both from that season's actual QB usage.
         """
-    def load_qb_starter_config(target_year, upcoming_week=None):
-        """
-        Returns (TYPICAL_STARTERS, MANUAL_CURRENT_STARTERS).
-
-        Prefers depth-chart + injury auto-resolution; falls back to a
-        hand-maintained starting_qb_injuries_{year}.py module, then to
-        deriving both from that season's actual QB usage.
-        """
-        # ── Primary: auto-resolve starters from depth chart + injuries ─────────
+        module_name = f"starting_qb_injuries_{target_year}"
+        # Primary: auto-resolve starters from the depth chart + upcoming-week
+        # injuries (no manual upkeep). Falls back to the hand-kept module, then
+        # to play-data derivation, so nothing breaks if the resolver is missing.
         try:
             import auto_starters
             typical, manual = auto_starters.resolve_starters(target_year, upcoming_week)
@@ -1851,11 +1857,9 @@ def loop_through_simulations(date_str):
                 print(f"   ✅ QB starters auto-resolved (depth chart + injuries): "
                       f"{len(manual)} teams, {len(typical)} typical")
                 return typical, manual
-            print("   ℹ️  auto_starters returned nothing — trying manual module / derivation")
+            print("   ℹ️  auto_starters returned nothing — trying module / derivation")
         except Exception as e:
-            print(f"   ⚠️  auto_starters failed ({e}) — trying manual module / derivation")
-
-        module_name = f"starting_qb_injuries_{target_year}"
+            print(f"   ⚠️  auto_starters failed ({e}) — trying {module_name}.py / derivation")
         try:
             qb_module = importlib.import_module(module_name)
             typical = getattr(qb_module, "TYPICAL_STARTERS", {}) or {}
@@ -3610,7 +3614,29 @@ def loop_through_simulations(date_str):
                               f"away Δ off -{_a['offense']:.3f}/def +{_h['defense']:.3f}")
             except Exception as _e:
                 print(f"   ⚠️  injury adjustment skipped ({_e})")
-			
+
+            # --- Late-season motivation / rest-starters (same EPA/play shape as
+            #     injuries; folds into the same deltas). Guarded independently. ---
+            try:
+                import motivation as _mot
+                _mw = None
+                try:
+                    _mw = int(starting_week)
+                except Exception:
+                    _mw = int(row.get('Week')) if row.get('Week') else None
+                if _mw:
+                    _midx = _mot.get_motivation_index(target_year)
+                    _mh = _mot.lookup(_midx, _mw, home)
+                    _ma = _mot.lookup(_midx, _mw, away)
+                    home_delta -= _mh["offense"]; away_delta -= _ma["offense"]
+                    home_delta += _ma["defense"]; away_delta += _mh["defense"]
+                    if _mh["reason"] or _ma["reason"]:
+                        print(f"   🎯 motivation {away}@{home} W{_mw}: "
+                              f"{home} {_mh['net_pts']:+.1f} ({_mh['reason']}), "
+                              f"{away} {_ma['net_pts']:+.1f} ({_ma['reason']})")
+            except Exception as _e:
+                print(f"   ⚠️  motivation adjustment skipped ({_e})")
+
             # 1. Get Weather
             raw_wind, precip, temp, is_dome, source = get_weather_for_game(
                 lat, lon, date, stadium, 
