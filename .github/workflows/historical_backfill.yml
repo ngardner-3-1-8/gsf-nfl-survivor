@@ -35,6 +35,11 @@ on:
         type: boolean
         required: false
         default: false
+      current_week_only:
+        description: 'Simulate ONLY the upcoming week, not that week + all following weeks. Faster; leave off when you need later-week sims (e.g. season win-total projections).'
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: write
@@ -79,6 +84,9 @@ jobs:
           # re-runs the per-game + season Monte Carlo at full fidelity for the
           # dates in this run. Empty string = off (reuse cached sims as usual).
           FORCE_RESIM: ${{ inputs.force_resim && '1' || '' }}
+          # When 'current_week_only' is on, daily_2 simulates just the upcoming
+          # week instead of the upcoming week + all following weeks. Empty = off.
+          SIM_CURRENT_WEEK_ONLY: ${{ inputs.current_week_only && '1' || '' }}
         run: |
           ARGS=""
           if [ -n "${{ inputs.dates }}" ]; then ARGS="$ARGS --dates ${{ inputs.dates }}"; fi
