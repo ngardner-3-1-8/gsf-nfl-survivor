@@ -578,6 +578,30 @@ def enrich_df(df, year, api_key, do_weather=True):
         print(f"  [playoff] unavailable ({e}) — skipping playoff status.")
         _ps_ok, _mot_index = False, {}
 
+    # League-wide SU/ATS records per scenario (precomputed by backtest_scorecard
+    # --json). Optional context for the modal.
+    _scn_splits = {}
+    try:
+        _sp = os.path.join(CACHE_DIR, "playoff_scenario_splits.json")
+        if os.path.exists(_sp):
+            with open(_sp) as _fh:
+                _scn_splits = json.load(_fh)
+    except Exception:
+        _scn_splits = {}
+
+    def _primary_scenario(cl):
+        if cl["clinched_bye"]:
+            return "clinched_bye"
+        if cl["seed_locked"] and cl["clinched_berth"]:
+            return "seed_locked"
+        if cl["eliminated"]:
+            return "eliminated"
+        if cl["clinched_division"]:
+            return "clinched_division"
+        if cl["clinched_berth"]:
+            return "playing_for_seed"
+        return "in_the_hunt"
+
     def _playoff_payload(abbr, week):
         if not _ps_ok:
             return None
@@ -586,12 +610,17 @@ def enrich_df(df, year, api_key, do_weather=True):
             if not cl:
                 return None
             m = _mot.lookup(_mot_index, int(week), abbr)
+            scn = _primary_scenario(cl)
+            rec = (_scn_splits.get("scenarios", {}) or {}).get(scn)
             return {
                 "seed": cl["seed"] if cl["seed"] and cl["seed"] <= 7 else None,
                 "clinched_division": cl["clinched_division"], "clinched_berth": cl["clinched_berth"],
                 "clinched_bye": cl["clinched_bye"], "eliminated": cl["eliminated"],
                 "seed_locked": cl["seed_locked"],
                 "motivation_pts": m["net_pts"], "motivation_reason": m["reason"],
+                "scenario": scn,
+                "scenario_record": rec,   # league-wide {games, su_pct, cover_pct, avg_ats_pts}
+                "scenario_span": _scn_splits.get("seasons"),
             }
         except Exception:
             return None
