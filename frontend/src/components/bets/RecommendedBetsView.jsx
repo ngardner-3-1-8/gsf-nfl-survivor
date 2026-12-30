@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { fetchRecommendedBets, fetchBettingHistory, fetchBetWeekRange, fetchBetEdgePerformance } from '../../api/client'
 import { useAvailableYears } from '../../hooks/useAvailableYears'
 import YearSelector from '../ui/YearSelector'
+import GameDetailModal from '../optimizer/GameDetailModal'
 
 // All 12 tracked bet types, grouped for display. Labels match the
 // betting-history endpoint + weekly_10 analysis.
@@ -415,6 +416,7 @@ export default function RecommendedBetsView() {
   const [history, setHistory] = useState(null)
   const [weekRange, setWeekRange] = useState(null)
   const [edgePerf, setEdgePerf] = useState(null)
+  const [detailBet, setDetailBet] = useState(null)  // bet whose game-detail modal is open
 
   const { years, selectedYear, setSelectedYear, isHistorical } = useAvailableYears()
 
@@ -688,7 +690,9 @@ export default function RecommendedBetsView() {
           {filtered.map((bet, i) => (
             <div
               key={i}
-              className={`bg-gray-900 border rounded-xl p-4 ${
+              onClick={() => setDetailBet(bet)}
+              title="View game detail"
+              className={`bg-gray-900 border rounded-xl p-4 cursor-pointer transition-colors hover:border-gray-600 ${
                 bet.tier === 'S' ? 'border-green-800/60' :
                 bet.tier === 'A' ? 'border-blue-800/60' : 'border-gray-800'
               }`}
@@ -778,6 +782,16 @@ export default function RecommendedBetsView() {
         <p className="font-medium text-gray-400 mb-1">Recommendation methodology</p>
         <p>Tier S: MC Spread ≥4.0pt edge, MC ML ≥15% edge, MC Under ≥5.0pt edge. Tier A: MC Spread 1.0-2.0pt, MC Total ≥3.0pt, GSF Spread 2.0-3.0pt only, combined MC+GSF agreement. GSF Moneyline excluded entirely — negative historical profit at all edge tiers.</p>
       </div>
+
+      {detailBet && (
+        <GameDetailModal
+          team={detailBet.home_team}
+          week={detailBet.week}
+          year={selectedYear}
+          contest="circa"
+          onClose={() => setDetailBet(null)}
+        />
+      )}
     </div>
   )
 }
