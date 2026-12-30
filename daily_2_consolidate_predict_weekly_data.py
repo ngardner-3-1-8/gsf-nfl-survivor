@@ -2129,7 +2129,19 @@ def loop_through_simulations(date_str):
             current_date = pd.to_datetime(date_str)
             df['days_ago'] = (current_date - df['game_date']).dt.days.clip(lower=0)
             df['time_weight'] = np.exp(-DECAY_RATE * df['days_ago'])
-            
+
+            # Downweight completed rest/tank games so the sim doesn't learn per-play
+            # behavior from distorted results (clinched/eliminated teams). Guarded.
+            try:
+                import game_reliability as _grel
+                _rel = _grel.reliability_series(df)
+                _ndown = int((_rel < 1.0).sum())
+                if _ndown:
+                    df['time_weight'] = df['time_weight'] * _rel
+                    print(f"   🛌 sim: downweighted {_ndown} rest/eliminated-game plays")
+            except Exception as _e:
+                print(f"   ⚠️  sim rest-game downweight skipped ({_e})")
+
             df = df[df['play_type'].isin(['run', 'pass', 'punt', 'field_goal', 'no_play'])]
             self.pbp = df
             
