@@ -88,6 +88,8 @@ BUCKET_LABELS = {
     "sandwich_divisional": "Between two divisional games",
     "long_travel": "Long travel, early kickoff (W→E)",
     # Short-week matrix
+    "favorite_short_week": "Favorite, short week",
+    "underdog_short_week": "Underdog, short week",
     "away_short_week": "Away on a short week",
     "home_short_week": "Home on a short week",
     "away_favorite_short_week": "Away favorite, short week",
@@ -136,6 +138,8 @@ def active_buckets(c):
     # Short week (<=6 days rest) + its location/role matrix
     if c.get("short_week"):
         b.append("short_week")
+        if fav is not None:                       # location-agnostic role split
+            b.append(f"{'favorite' if fav else 'underdog'}_short_week")
         if loc:
             b.append(f"{loc}_short_week")
             if fav is not None:
@@ -460,9 +464,12 @@ def lookup(splits, buckets, team_abbr, seasons=None):
         if not lg or lg["n"] == 0:
             continue   # no league history in this window -> skip
         tm = summarize(_aggregate(team_scope.get(key), seasons))
+        # "vs_<bucket>" = this team's record when the OPPONENT was in <bucket>.
+        label = ("Opp: " + BUCKET_LABELS.get(key[3:], key[3:])) if key.startswith("vs_") \
+            else BUCKET_LABELS.get(key, key)
         out.append({
             "key": key,
-            "label": BUCKET_LABELS.get(key, key),
+            "label": label,
             "league": lg,
             "team": tm if (tm and tm["n"]) else None,
         })
