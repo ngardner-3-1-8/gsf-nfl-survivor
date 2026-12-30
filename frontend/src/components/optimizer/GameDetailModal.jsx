@@ -202,21 +202,42 @@ function playoffLabel(p) {
   return { text: 'In the hunt', tone: 'text-gray-500' }
 }
 
+const SCENARIO_LABEL = {
+  clinched_bye: '#1 seed / bye teams',
+  seed_locked: 'Seed-locked teams',
+  eliminated: 'Eliminated teams',
+  clinched_division: 'Division-clinched teams',
+  playing_for_seed: 'Teams playing for seeding',
+}
+
 function PlayoffStatus({ label, p }) {
   if (!p) return null
   const s = playoffLabel(p)
+  const rec = p.scenario_record
+  const showRec = rec && SCENARIO_LABEL[p.scenario]
+  const span = p.scenario_span ? (p.scenario_span[0] === p.scenario_span[1]
+    ? `${p.scenario_span[0]}` : `${p.scenario_span[0]}-${String(p.scenario_span[1]).slice(2)}`) : null
   return (
-    <div className="flex items-center justify-between text-xs gap-2">
-      <span className="text-gray-300 flex-shrink-0">{label}</span>
-      <span className="flex items-center gap-2 flex-wrap justify-end">
-        {p.seed ? <span className="text-gray-400 font-mono">#{p.seed}</span> : null}
-        <span className={s.tone}>{s.text}</span>
-        {p.motivation_reason ? (
-          <span className={p.motivation_pts > 0 ? 'text-red-400' : 'text-emerald-400'} title={p.motivation_reason}>
-            {fmtPts(p.motivation_pts)} pts
-          </span>
-        ) : null}
-      </span>
+    <div className="flex flex-col gap-0.5">
+      <div className="flex items-center justify-between text-xs gap-2">
+        <span className="text-gray-300 flex-shrink-0">{label}</span>
+        <span className="flex items-center gap-2 flex-wrap justify-end">
+          {p.seed ? <span className="text-gray-400 font-mono">#{p.seed}</span> : null}
+          <span className={s.tone}>{s.text}</span>
+          {p.motivation_reason ? (
+            <span className={p.motivation_pts > 0 ? 'text-red-400' : 'text-emerald-400'} title={p.motivation_reason}>
+              {fmtPts(p.motivation_pts)} pts
+            </span>
+          ) : null}
+        </span>
+      </div>
+      {showRec ? (
+        <div className="text-[10px] text-gray-500 text-right">
+          {SCENARIO_LABEL[p.scenario]}{span ? ` (${span})` : ''}: {rec.su_pct}% SU · {rec.cover_pct}% ATS
+          {rec.avg_ats_pts != null ? ` · ${rec.avg_ats_pts > 0 ? '+' : ''}${rec.avg_ats_pts} vs spread` : ''}
+          {rec.games != null ? ` · n=${rec.games}` : ''}
+        </div>
+      ) : null}
     </div>
   )
 }
