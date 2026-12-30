@@ -3501,10 +3501,21 @@ def loop_through_simulations(date_str):
         how='left'
     )
 
-    # --- NEW: Filter to only simulate the upcoming week's games ---
-    weekly_games_df = collect_schedule_travel_ranking_data_df[
-        collect_schedule_travel_ranking_data_df['Week'] >= upcoming_week
-    ].copy()
+    # --- Filter to the games we simulate. Normally the upcoming week AND all
+    #     following weeks (needed for season-outcome projections). Set
+    #     SIM_CURRENT_WEEK_ONLY=1 (e.g. from the Historical Backfill workflow) to
+    #     simulate ONLY the upcoming week — faster when you don't need the rest
+    #     of the season's games. ---
+    _wk_series = collect_schedule_travel_ranking_data_df['Week']
+    if str(os.environ.get('SIM_CURRENT_WEEK_ONLY', '')).strip() not in ('', '0', 'false', 'False'):
+        print(f"   🎯 SIM_CURRENT_WEEK_ONLY: simulating only week {upcoming_week}")
+        weekly_games_df = collect_schedule_travel_ranking_data_df[
+            _wk_series == upcoming_week
+        ].copy()
+    else:
+        weekly_games_df = collect_schedule_travel_ranking_data_df[
+            _wk_series >= upcoming_week
+        ].copy()
 
 	# ── Historical reuse of per-game sims ────────────────────────────────
 	# The per-game Monte Carlo (simulate_matchup x SIMULATIONS) is by far the
